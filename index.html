@@ -932,15 +932,25 @@ struct ContentView: View {
     }
 
     function highlightSwiftCode(code) {
-      let html = escapeHtml(code);
-      html = html.replace(/(\/\/.*)/g, '<span class="s-com">$1</span>');
-      html = html.replace(/("(?:[^"\\]|\\.)*")/g, '<span class="s-str">$1</span>');
-      html = html.replace(/\b(import|struct|class|var|let|some|func|if|else|for|in|true|false|return|private|public)\b/g, '<span class="s-kw">$1</span>');
-      html = html.replace(/(@main|@State|@Binding|@Observable|@StateObject|@ObservedObject|@Environment|#Preview)\b/g, '<span class="s-kw">$1</span>');
-      html = html.replace(/\b(App|Scene|WindowGroup|View|VStack|HStack|ZStack|ScrollView|List|NavigationStack|NavigationView|NavigationLink|Text|Image|Button|TextField|SecureField|Toggle|Slider|Stepper|Picker|ProgressView|Spacer|Divider|RoundedRectangle|Rectangle|Circle|Capsule|Color|LinearGradient|Int|Double|String|Bool)\b/g, '<span class="s-type">$1</span>');
-      html = html.replace(/(\.[a-zA-Z_][a-zA-Z0-9_]*)(?=\s*\()/g, '<span class="s-mod">$1</span>');
-      html = html.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="s-num">$1</span>');
-      return html + (code.endsWith('\n') ? ' ' : '');
+      const html = escapeHtml(code);
+
+      // Single-pass tokenizer: mencocokkan semua token sekaligus agar tag HTML hasil replace tidak diproses ulang
+      const tokenRegex = /(\/\/[^\n]*)|(&quot;(?:[^&\\]|\\.|&(?!quot;))*&quot;|"(?:[^"\\]|\\.)*")|\b(import|struct|class|var|let|some|func|if|else|for|in|true|false|return|private|public)\b|(@main|@State|@Binding|@Observable|@StateObject|@ObservedObject|@Environment|#Preview)\b|\b(App|Scene|WindowGroup|View|VStack|HStack|ZStack|ScrollView|List|NavigationStack|NavigationView|NavigationLink|Text|Image|Button|TextField|SecureField|Toggle|Slider|Stepper|Picker|ProgressView|Spacer|Divider|RoundedRectangle|Rectangle|Circle|Capsule|Color|LinearGradient|Int|Double|String|Bool)\b|(\.[a-zA-Z_][a-zA-Z0-9_]*)(?=\s*\()|\b(\d+(?:\.\d+)?)\b/g;
+
+      const highlighted = html.replace(
+        tokenRegex,
+        (match, comment, str, kw, attr, typeName, mod, num) => {
+          if (comment) return `<span class="s-com">${comment}</span>`;
+          if (str) return `<span class="s-str">${str}</span>`;
+          if (kw || attr) return `<span class="s-kw">${kw || attr}</span>`;
+          if (typeName) return `<span class="s-type">${typeName}</span>`;
+          if (mod) return `<span class="s-mod">${mod}</span>`;
+          if (num) return `<span class="s-num">${num}</span>`;
+          return match;
+        }
+      );
+
+      return highlighted + (code.endsWith('\n') ? ' ' : '');
     }
 
     function syncEditorDisplay() {
