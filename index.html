@@ -1239,9 +1239,10 @@ struct ContentView: View {
       return { mods, nextIndex: i };
     }
 
-    function applyModifiers(el, mods, scope, navMeta) {
+    function applyModifiers(el, mods, scope, navMeta, imageSymbol) {
       let cur = el;
       let scale = null, rotate = null, animated = false;
+      let resizableImage = false;
 
       for (const { name, args } of mods) {
         if (name === 'font') {
@@ -1258,6 +1259,11 @@ struct ContentView: View {
           }
         } else if (name === 'bold') {
           cur.style.fontWeight = '700';
+        } else if (name === 'resizable' && imageSymbol) {
+          resizableImage = true;
+          imageSymbol.setAttribute('preserveAspectRatio', 'none');
+        } else if (resizableImage && (name === 'scaledToFit' || (name === 'aspectRatio' && /^contentMode:\s*\.fit$/.test(args)))) {
+          imageSymbol.setAttribute('preserveAspectRatio', 'xMidYMid meet');
         } else if (name === 'imageScale') {
           if (args === '.large') cur.style.fontSize = '26px';
           else if (args === '.medium') cur.style.fontSize = '18px';
@@ -1303,6 +1309,10 @@ struct ContentView: View {
             cur.style.width = '100%';
             cur.style.display = 'flex';
             cur.style.justifyContent = 'center';
+          }
+          if (resizableImage && cur === el && (cur.style.width || cur.style.height)) {
+            imageSymbol.style.width = cur.style.width ? '100%' : 'auto';
+            imageSymbol.style.height = cur.style.height ? '100%' : 'auto';
           }
         } else if (name === 'shadow') {
           const rm = args.match(/radius:\s*(\d+)/);
@@ -1596,7 +1606,8 @@ struct ContentView: View {
       }
 
       if (!el) return null;
-      return applyModifiers(el, mods, scope, navMeta);
+      const imageSymbol = viewName === 'Image' ? el.querySelector('svg') : null;
+      return applyModifiers(el, mods, scope, navMeta, imageSymbol);
     }
 
     function compileAndRenderCanvas(preserveState = false) {
