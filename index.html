@@ -918,6 +918,8 @@ struct ContentView: View {
     let selectedTemplateType = 'swiftui';
     let contextTarget = null;
     let activeLibTab = 'views';
+    let editorFile;
+    const editorPositions = new WeakMap();
 
     const codeTextarea = document.getElementById('codeTextarea');
     const codeBackdrop = document.getElementById('codeBackdrop');
@@ -971,6 +973,13 @@ struct ContentView: View {
 
       const topPx = 12 + (lineNum - 1) * 21 - codeTextarea.scrollTop;
       document.getElementById('activeLineHighlight').style.top = `${topPx}px`;
+    }
+
+    function syncEditorScroll() {
+      codeBackdrop.scrollTop = codeTextarea.scrollTop;
+      codeBackdrop.scrollLeft = codeTextarea.scrollLeft;
+      gutterLines.scrollTop = codeTextarea.scrollTop;
+      updateCursorAndActiveLine();
     }
 
     // =========================================================================
@@ -1713,6 +1722,18 @@ struct ContentView: View {
       const file = getActiveFile();
       if (!file) return;
 
+      const changedFile = editorFile !== file;
+      if (changedFile && editorFile?.type === 'swift') {
+        editorPositions.set(editorFile, {
+          start: codeTextarea.selectionStart,
+          end: codeTextarea.selectionEnd,
+          direction: codeTextarea.selectionDirection,
+          top: codeTextarea.scrollTop,
+          left: codeTextarea.scrollLeft
+        });
+      }
+      editorFile = file;
+
       document.getElementById('inspFileName').textContent = file.name;
       document.getElementById('inspFileType').textContent = file.type === 'assets' ? 'Asset Catalog' : 'Swift Source';
 
@@ -1732,9 +1753,15 @@ struct ContentView: View {
       } else {
         document.getElementById('assetsCatalogPane').classList.add('hidden');
         document.getElementById('swiftEditorPane').classList.remove('hidden');
-        codeTextarea.value = file.code;
+        if (codeTextarea.value !== file.code) codeTextarea.value = file.code;
         syncEditorDisplay();
-        updateCursorAndActiveLine();
+        if (changedFile) {
+          const { start = 0, end = 0, direction = 'none', top = 0, left = 0 } = editorPositions.get(file) || {};
+          codeTextarea.setSelectionRange(start, end, direction);
+          codeTextarea.scrollTop = top;
+          codeTextarea.scrollLeft = left;
+        }
+        syncEditorScroll();
       }
     }
 
@@ -2061,15 +2088,16 @@ struct ContentView: View {
     function insertAtCursor(snippet) {
       const file = getActiveFile();
       if (!file || file.type !== 'swift') return;
-      const start = codeTextarea.selectionStart;
-      const end = codeTextarea.selectionEnd;
-      const val = codeTextarea.value;
-      codeTextarea.value = val.substring(0, start) + snippet + val.substring(end);
-      file.code = codeTextarea.value;
-      saveWorkspace();
-      syncEditorDisplay();
-      compileAndRenderCanvas(true);
-      codeTextarea.focus();
+      const { scrollTop, scrollLeft } = codeTextarea;
+      codeTextarea.focus({ preventScroll: true });
+      // Keep programmatic insertions in the browser's undo history.
+      if (!document.execCommand('insertText', false, snippet)) {
+        codeTextarea.setRangeText(snippet, codeTextarea.selectionStart, codeTextarea.selectionEnd, 'end');
+        codeTextarea.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      codeTextarea.scrollTop = scrollTop;
+      codeTextarea.scrollLeft = scrollLeft;
+      syncEditorScroll();
     }
 
     // Event Bindings
@@ -2084,12 +2112,7 @@ struct ContentView: View {
       compileAndRenderCanvas(true);
     });
 
-    codeTextarea.addEventListener('scroll', () => {
-      codeBackdrop.scrollTop = codeTextarea.scrollTop;
-      codeBackdrop.scrollLeft = codeTextarea.scrollLeft;
-      gutterLines.scrollTop = codeTextarea.scrollTop;
-      updateCursorAndActiveLine();
-    });
+    codeTextarea.addEventListener('scroll', syncEditorScroll);
 
     codeTextarea.addEventListener('click', updateCursorAndActiveLine);
     codeTextarea.addEventListener('keyup', updateCursorAndActiveLine);
