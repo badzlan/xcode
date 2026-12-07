@@ -1,0 +1,2312 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyApp — Xcode 16</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'SF Mono', 'Menlo', 'monospace'],
+          },
+          colors: {
+            xc: {
+              bg: '#1F1F24',
+              editor: '#1E1E22',
+              sidebar: '#26262B',
+              toolbar: '#2C2C32',
+              panel: '#25252A',
+              border: '#383840',
+              hover: '#32323A',
+              select: '#0058D0',
+              accent: '#0A84FF',
+              text: '#E5E5EA',
+              muted: '#8E8E93',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(142, 142, 147, 0.32); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(142, 142, 147, 0.55); }
+
+    /* Code Editor Overlay Synchronization */
+    .editor-wrap {
+      position: relative;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 21px;
+      tab-size: 4;
+    }
+    .editor-layer, .editor-textarea {
+      margin: 0;
+      padding: 12px 16px;
+      border: 0;
+      font-family: inherit;
+      font-size: inherit;
+      line-height: inherit;
+      tab-size: inherit;
+      white-space: pre;
+      word-wrap: normal;
+      overflow: auto;
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+    .editor-layer {
+      pointer-events: none;
+      z-index: 1;
+      color: #FFFFFF;
+    }
+    html:not(.dark) .editor-layer {
+      color: #1D1D1F;
+    }
+    .editor-textarea {
+      z-index: 2;
+      color: transparent;
+      background: transparent;
+      caret-color: #0A84FF;
+      resize: none;
+      outline: none;
+      user-select: text;
+    }
+    .editor-textarea::selection {
+      background: rgba(10, 132, 255, 0.32);
+    }
+
+    /* Authentic Xcode 16 Syntax Colors */
+    .s-kw { color: #FC5FA3; font-weight: 500; }
+    .s-type { color: #5DD8FF; }
+    .s-prop { color: #D0A8FF; }
+    .s-mod { color: #A167E6; }
+    .s-str { color: #FC6A5D; }
+    .s-num { color: #D0BF69; }
+    .s-com { color: #6C7986; font-style: italic; }
+
+    html:not(.dark) .s-kw { color: #AD3DA4; font-weight: 600; }
+    html:not(.dark) .s-type { color: #0B4F79; }
+    html:not(.dark) .s-prop { color: #4B21B0; }
+    html:not(.dark) .s-mod { color: #6C36A9; }
+    html:not(.dark) .s-str { color: #D12F1B; }
+    html:not(.dark) .s-num { color: #1C00CF; }
+    html:not(.dark) .s-com { color: #5D6C79; font-style: italic; }
+
+    /* Active Line Highlight */
+    .active-line-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 21px;
+      background: rgba(255, 255, 255, 0.045);
+      pointer-events: none;
+      z-index: 0;
+    }
+    html:not(.dark) .active-line-bar {
+      background: rgba(0, 122, 255, 0.06);
+    }
+
+    /* Canvas Grid Pattern */
+    .canvas-grid {
+      background-color: #19191D;
+      background-image: radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    html:not(.dark) .canvas-grid {
+      background-color: #EFEFF4;
+      background-image: radial-gradient(rgba(0,0,0,0.08) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    /* iOS Controls inside Simulator */
+    .sim-scroll { user-select: text; }
+    .sim-scroll::-webkit-scrollbar { width: 3px; }
+    .sim-scroll::-webkit-scrollbar-thumb { background: rgba(142,142,147,0.4); border-radius: 99px; }
+
+    input[type="range"].ios-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(120, 120, 128, 0.28);
+      outline: none;
+    }
+    input[type="range"].ios-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.3), 0 0 1px rgba(0,0,0,0.2);
+      cursor: pointer;
+    }
+
+    .selectable-hover:hover {
+      outline: 1.5px solid #0A84FF !important;
+      outline-offset: 2px;
+    }
+    .selectable-selected {
+      outline: 2px solid #0A84FF !important;
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="bg-xc-bg text-xc-text h-screen w-screen flex flex-col text-[13px]">
+
+  <!-- ===================================================================== -->
+  <!-- 1. XCODE 16 TOP WINDOW CHROME & TOOLBAR                               -->
+  <!-- ===================================================================== -->
+  <header class="h-11 bg-[#E8E8ED] dark:bg-xc-toolbar border-b border-gray-300 dark:border-xc-border flex items-center justify-between px-3 shrink-0 z-30">
+    
+    <!-- LEFT CLUSTER: Traffic Lights, Navigator Toggle, Add File, Run/Stop, Scheme -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <!-- macOS Window Controls -->
+      <div class="flex items-center gap-2 mr-1 shrink-0">
+        <span class="w-3 h-3 rounded-full bg-[#FF5F56] border border-black/15"></span>
+        <span class="w-3 h-3 rounded-full bg-[#FFBD2E] border border-black/15"></span>
+        <span class="w-3 h-3 rounded-full bg-[#27C93F] border border-black/15"></span>
+      </div>
+
+      <!-- Toggle Left Navigator (Cmd+0) -->
+      <button id="btnToggleNav" title="Hide or show the Navigator (Cmd+0)" class="p-1.5 rounded hover:bg-black/10 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/>
+        </svg>
+      </button>
+
+      <!-- Add New File Quick Button -->
+      <button id="btnNewFileTop" title="New File from Template (Cmd+N)" class="p-1.5 rounded hover:bg-black/10 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/>
+        </svg>
+      </button>
+
+      <div class="h-4 w-[1px] bg-gray-300 dark:bg-xc-border"></div>
+
+      <!-- Build & Run / Stop Controls -->
+      <div class="flex items-center gap-0.5">
+        <button id="btnStop" title="Stop running scheme" class="p-1.5 rounded hover:bg-black/10 dark:hover:bg-white/10 text-gray-500 dark:text-gray-400 transition">
+          <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+        </button>
+        <button id="btnRun" title="Start the active scheme (Cmd+R)" class="p-1.5 rounded hover:bg-black/10 dark:hover:bg-white/10 text-gray-700 dark:text-gray-200 hover:text-blue-500 transition">
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg>
+        </button>
+      </div>
+
+      <!-- Active Scheme & Destination Selector -->
+      <div class="hidden sm:flex items-center bg-black/5 dark:bg-[#1E1E23] border border-gray-300 dark:border-xc-border rounded-md px-2 py-0.5 text-xs gap-1.5">
+        <div class="flex items-center gap-1 font-medium text-gray-800 dark:text-gray-200">
+          <svg class="w-3.5 h-3.5 text-blue-500" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2zm3.5 11.5l2.5-3.5 2.5 3.5h2.2l-3.6-4.8 3.3-4.2h-2.1l-2.3 3.1-2.3-3.1H5.6l3.3 4.2-3.6 4.8h2.2z"/></svg>
+          <span>MyApp</span>
+        </div>
+        <span class="text-gray-400">›</span>
+        <div class="flex items-center gap-1 text-gray-700 dark:text-gray-300">
+          <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/>
+          </svg>
+          <select id="destinationSelect" class="bg-transparent focus:outline-none cursor-pointer font-medium">
+            <option value="iphone16pro" class="dark:bg-xc-sidebar">iPhone 16 Pro</option>
+            <option value="iphone16" class="dark:bg-xc-sidebar">iPhone 16</option>
+            <option value="iphonese" class="dark:bg-xc-sidebar">iPhone SE (3rd generation)</option>
+            <option value="ipadpro" class="dark:bg-xc-sidebar">iPad Pro 11-inch (M4)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER: XCODE STATUS BEZEL -->
+    <div class="flex-1 max-w-md mx-3">
+      <div id="statusBezel" class="h-7 bg-white/80 dark:bg-[#1D1D22] border border-gray-300 dark:border-xc-border rounded-md px-3 flex items-center justify-between text-xs shadow-inner">
+        <div class="flex items-center gap-2 truncate">
+          <svg id="statusIcon" class="w-3.5 h-3.5 text-blue-500 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L2 7l10 5 10-5-10-5zm0 7.5L4.5 6 12 2.5 19.5 6 12 9.5zm0 3L2 7.5v9L12 22l10-5.5v-9L12 12.5z"/>
+          </svg>
+          <span id="statusMessage" class="truncate text-gray-800 dark:text-gray-200 font-medium">MyApp: Ready</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="statusErrorBadge" class="hidden items-center gap-1 px-1.5 py-0.2 rounded bg-red-500/20 text-red-500 font-semibold text-[11px]">
+            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+            <span id="statusErrorCount">0</span>
+          </button>
+          <span id="statusTimestamp" class="text-[11px] text-gray-400 hidden md:inline">Today</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT CLUSTER: Library (+), Canvas, Inspector, Debug, Theme -->
+    <div class="flex items-center gap-1">
+      <!-- Xcode Library (+) -->
+      <div class="relative">
+        <button id="btnLibrary" title="Library (Shift+Cmd+L)" class="p-1.5 rounded hover:bg-black/10 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </button>
+
+        <!-- Library Floating Popover -->
+        <div id="libraryPopover" class="hidden absolute right-0 top-9 w-80 bg-white dark:bg-[#2A2A30] border border-gray-300 dark:border-xc-border rounded-xl shadow-2xl z-50 overflow-hidden flex flex-col">
+          <div class="p-2 border-b border-gray-200 dark:border-xc-border flex items-center gap-2">
+            <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="librarySearch" type="text" placeholder="Filter Views, Controls, Modifiers..." class="w-full bg-transparent text-xs focus:outline-none text-gray-800 dark:text-gray-100" />
+          </div>
+          <div class="flex border-b border-gray-200 dark:border-xc-border text-[11px] font-medium bg-gray-50 dark:bg-[#232328]">
+            <button data-libtab="views" class="lib-tab flex-1 py-1.5 border-b-2 border-blue-500 text-blue-500">Views</button>
+            <button data-libtab="modifiers" class="lib-tab flex-1 py-1.5 border-b-2 border-transparent text-gray-500">Modifiers</button>
+            <button data-libtab="symbols" class="lib-tab flex-1 py-1.5 border-b-2 border-transparent text-gray-500">SF Symbols</button>
+          </div>
+          <div id="libraryItemsList" class="max-h-72 overflow-y-auto p-1.5 space-y-1"></div>
+        </div>
+      </div>
+
+      <!-- Toggle Canvas -->
+      <button id="btnToggleCanvas" title="Show/Hide SwiftUI Canvas (Option+Cmd+Return)" class="p-1.5 rounded bg-blue-500/15 text-blue-500 hover:bg-blue-500/25 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/>
+        </svg>
+      </button>
+
+      <!-- Toggle Bottom Debug Console -->
+      <button id="btnToggleDebug" title="Show/Hide Debug Area (Shift+Cmd+Y)" class="p-1.5 rounded hover:bg-black/10 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="15" x2="21" y2="15"/>
+        </svg>
+      </button>
+
+      <!-- Toggle Right Inspector -->
+      <button id="btnToggleInspector" title="Hide or show the Inspectors (Option+Cmd+0)" class="p-1.5 rounded bg-blue-500/15 text-blue-500 hover:bg-blue-500/25 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="2"/><line x1="15" y1="4" x2="15" y2="20"/>
+        </svg>
+      </button>
+
+      <div class="h-4 w-[1px] bg-gray-300 dark:bg-xc-border mx-0.5"></div>
+
+      <!-- IDE Theme Toggle -->
+      <button id="btnIdeTheme" title="Toggle Xcode Dark / Light Appearance" class="p-1.5 rounded hover:bg-black/10 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 2. MAIN 3-COLUMN WORKSPACE                                            -->
+  <!-- ===================================================================== -->
+  <div class="flex-1 flex overflow-hidden">
+
+    <!-- LEFT NAVIGATOR PANE -->
+    <aside id="leftNavigator" class="w-60 bg-[#F2F2F7] dark:bg-xc-sidebar border-r border-gray-300 dark:border-xc-border flex flex-col shrink-0">
+      <!-- Xcode Navigator Mode Tabs -->
+      <div class="h-8 border-b border-gray-300 dark:border-xc-border flex items-center justify-around px-1 text-gray-500 dark:text-gray-400 shrink-0">
+        <button data-navtab="project" title="Project Navigator (Cmd+1)" class="nav-mode-btn p-1.5 rounded text-blue-500">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+          </svg>
+        </button>
+        <button data-navtab="search" title="Find Navigator (Cmd+3)" class="nav-mode-btn p-1.5 rounded hover:text-gray-800 dark:hover:text-gray-200">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </button>
+        <button data-navtab="issues" title="Issue Navigator (Cmd+5)" class="nav-mode-btn p-1.5 rounded hover:text-gray-800 dark:hover:text-gray-200 relative">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <span id="navIssueDot" class="hidden absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-red-500"></span>
+        </button>
+      </div>
+
+      <!-- NAV TAB 1: PROJECT TREE -->
+      <div id="navPanelProject" class="flex-1 flex flex-col overflow-hidden">
+        <!-- Project Root Header -->
+        <div class="px-2.5 py-2 flex items-center justify-between border-b border-gray-200/70 dark:border-xc-border/60">
+          <div class="flex items-center gap-1.5 font-semibold text-xs text-gray-800 dark:text-gray-100">
+            <svg class="w-4 h-4 text-blue-500 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M4 3h16a2 2 0 012 2v14a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2zm3.5 12.5l2.5-3.5 2.5 3.5h2.2l-3.6-4.8 3.3-4.2h-2.1l-2.3 3.1-2.3-3.1H5.6l3.3 4.2-3.6 4.8h2.2z"/>
+            </svg>
+            <span>MyApp</span>
+          </div>
+          <div class="flex items-center gap-0.5">
+            <button id="btnAddFolder" title="New Group (Folder)" class="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 text-gray-500 dark:text-gray-400">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/>
+              </svg>
+            </button>
+            <button id="btnAddFile" title="New File from Template..." class="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 text-gray-500 dark:text-gray-400">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dynamic File & Folder Tree -->
+        <div id="projectTree" class="flex-1 overflow-y-auto p-1.5 space-y-0.5 text-xs">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Bottom Filter & Project Actions -->
+        <div class="p-2 border-t border-gray-300 dark:border-xc-border space-y-1.5">
+          <div class="flex items-center gap-1.5 bg-white dark:bg-[#1C1C21] border border-gray-300 dark:border-xc-border rounded px-2 py-1">
+            <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            <input id="fileFilterInput" type="text" placeholder="Filter" class="w-full bg-transparent text-[11px] focus:outline-none" />
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400 px-0.5">
+            <button id="btnExportProject" class="hover:text-blue-500 transition">Export .swift</button>
+            <button id="btnResetWorkspace" class="hover:text-red-400 transition">Reset Project</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- NAV TAB 2: FIND IN PROJECT -->
+      <div id="navPanelSearch" class="hidden flex-1 flex flex-col p-2 space-y-2 overflow-hidden">
+        <input id="projectSearchInput" type="text" placeholder="Find in workspace..." class="w-full bg-white dark:bg-[#1C1C21] border border-gray-300 dark:border-xc-border rounded px-2.5 py-1 text-xs focus:outline-none" />
+        <div id="projectSearchResults" class="flex-1 overflow-y-auto space-y-1.5 text-xs">
+          <div class="text-gray-400 text-[11px] px-1">Type to search across all Swift files.</div>
+        </div>
+      </div>
+
+      <!-- NAV TAB 3: ISSUE NAVIGATOR -->
+      <div id="navPanelIssues" class="hidden flex-1 flex flex-col p-2 space-y-1.5 overflow-y-auto">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-400 px-1">Build Issues</div>
+        <div id="issueListContainer" class="space-y-1.5 text-xs">
+          <div class="text-gray-400 text-[11px] px-1">No issues found.</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER WORKSPACE (EDITOR + CANVAS + DEBUG CONSOLE) -->
+    <div class="flex-1 flex flex-col overflow-hidden min-w-0">
+
+      <!-- OPEN FILE TABS BAR -->
+      <div id="editorTabsBar" class="h-8 bg-[#E4E4E9] dark:bg-[#232328] border-b border-gray-300 dark:border-xc-border flex items-center overflow-x-auto shrink-0 text-xs">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- JUMP BAR (XCODE BREADCRUMBS) -->
+      <div class="h-7 bg-white dark:bg-xc-editor border-b border-gray-200 dark:border-xc-border px-3 flex items-center justify-between text-[11.5px] text-gray-500 dark:text-gray-400 shrink-0">
+        <div id="jumpBar" class="flex items-center gap-1.5 truncate">
+          <!-- Rendered by JS -->
+        </div>
+        <div class="flex items-center gap-3 shrink-0 font-mono text-[11px]">
+          <span id="cursorIndicator">Ln 1, Col 1</span>
+        </div>
+      </div>
+
+      <!-- SPLIT PANE: CODE EDITOR / ASSETS CATALOG + LIVE SWIFTUI CANVAS -->
+      <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+        <!-- LEFT HALF: CODE EDITOR OR ASSETS.XCASSETS EDITOR -->
+        <div class="flex-1 flex flex-col bg-white dark:bg-xc-editor border-b lg:border-b-0 lg:border-r border-gray-300 dark:border-xc-border overflow-hidden min-h-[240px]">
+
+          <!-- SWIFT CODE EDITOR VIEW -->
+          <div id="swiftEditorPane" class="flex-1 flex overflow-hidden relative">
+            <div id="gutterLines" class="w-11 py-[12px] pr-2.5 text-right font-mono text-[12px] leading-[21px] text-gray-400 dark:text-[#636369] bg-gray-50 dark:bg-xc-editor border-r border-gray-200/70 dark:border-xc-border/50 select-none overflow-hidden shrink-0">
+              1
+            </div>
+            <div class="editor-wrap flex-1 h-full overflow-hidden">
+              <div id="activeLineHighlight" class="active-line-bar" style="top: 12px;"></div>
+              <pre id="codeBackdrop" class="editor-layer" aria-hidden="true"></pre>
+              <textarea id="codeTextarea" class="editor-textarea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+            </div>
+          </div>
+
+          <!-- INLINE XCODE COMPILER ERROR BANNER (IF SYNTAX ERROR) -->
+          <div id="inlineErrorBanner" class="hidden bg-red-500/15 border-t border-red-500/40 px-3 py-1.5 flex items-center justify-between text-xs text-red-500 shrink-0">
+            <div class="flex items-center gap-2 truncate">
+              <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+              <span id="inlineErrorText" class="truncate font-medium">Syntax Error</span>
+            </div>
+          </div>
+
+          <!-- ASSETS.XCASSETS CATALOG VIEW -->
+          <div id="assetsCatalogPane" class="hidden flex-1 overflow-y-auto p-5 space-y-6">
+            <div class="flex items-center justify-between border-b border-gray-200 dark:border-xc-border pb-3">
+              <div>
+                <h2 class="text-base font-semibold text-gray-900 dark:text-white">Assets.xcassets</h2>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Manage custom Color Sets (usable via <code class="text-blue-500">Color("Name")</code>) and inspect SF Symbols.</p>
+              </div>
+              <button id="btnAddColorSet" class="px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium transition">
+                + New Color Set
+              </button>
+            </div>
+
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">Color Sets</h3>
+              <div id="colorAssetsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <!-- Rendered by JS -->
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">Built-in SF Symbols Reference (Click to Copy Name)</h3>
+              <div id="sfSymbolsCatalogGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                <!-- Rendered by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT HALF: XCODE SWIFTUI PREVIEW CANVAS -->
+        <div id="canvasPane" class="w-full lg:w-[410px] xl:w-[450px] canvas-grid flex flex-col justify-between overflow-hidden shrink-0">
+          <!-- Canvas Top Info Strip -->
+          <div class="h-7 px-3 flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400 border-b border-gray-300/60 dark:border-xc-border/60 bg-white/60 dark:bg-[#222227]/80 backdrop-blur shrink-0">
+            <div class="flex items-center gap-1.5 font-medium">
+              <span id="canvasPreviewTitle" class="text-gray-800 dark:text-gray-200">ContentView</span>
+              <span>— Preview</span>
+            </div>
+            <button id="btnRefreshCanvas" title="Resume / Refresh Preview (Option+Cmd+P)" class="flex items-center gap-1 text-blue-500 hover:underline">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              <span>Refresh</span>
+            </button>
+          </div>
+
+          <!-- Device Simulator Viewport -->
+          <div class="flex-1 flex items-center justify-center p-3 overflow-auto">
+            <div id="simBezel" class="relative bg-[#111113] p-[10px] rounded-[44px] shadow-[0_20px_50px_rgba(0,0,0,0.5),0_0_0_1.5px_#3A3A42] transition-all duration-200 flex flex-col shrink-0" style="width: 300px; height: 575px;">
+              <!-- Hardware Side Buttons -->
+              <div id="hwButtons">
+                <div class="absolute -left-[2.5px] top-24 w-[2.5px] h-7 bg-[#3A3A42] rounded-l"></div>
+                <div class="absolute -left-[2.5px] top-36 w-[2.5px] h-10 bg-[#3A3A42] rounded-l"></div>
+                <div class="absolute -right-[2.5px] top-36 w-[2.5px] h-14 bg-[#3A3A42] rounded-r"></div>
+              </div>
+
+              <!-- iOS Display -->
+              <div id="simDisplay" class="w-full h-full bg-white text-black rounded-[35px] overflow-hidden flex flex-col relative transition-colors duration-150">
+                <!-- Status Bar & Dynamic Island -->
+                <div id="simStatusBar" class="h-10 px-5 pt-1 flex items-center justify-between text-[11px] font-semibold shrink-0 z-10">
+                  <span>9:41</span>
+                  <div id="simDynamicIsland" class="w-20 h-5 bg-black rounded-full flex items-center justify-end px-1.5">
+                    <span class="w-2 h-2 rounded-full bg-[#1C1C2E]"></span>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M2 20h2v-4H2v4zm4 0h2v-7H6v7zm4 0h2v-10h-2v10zm4 0h2V7h-2v13zm4 0h2V4h-2v16z"/></svg>
+                    <div class="w-4 h-2.5 border border-current rounded-[2.5px] p-[1px]">
+                      <div class="w-full h-full bg-current rounded-[1px]"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- SwiftUI Rendered Root -->
+                <div id="swiftuiRoot" class="flex-1 overflow-y-auto sim-scroll flex flex-col relative">
+                  <!-- Live View Tree Mounts Here -->
+                </div>
+
+                <!-- Home Indicator -->
+                <div class="h-4 flex items-center justify-center shrink-0">
+                  <div class="w-24 h-1 rounded-full bg-current opacity-30"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Xcode Canvas Bottom Control Bar -->
+          <div class="h-8 px-3 border-t border-gray-300/70 dark:border-xc-border bg-white/80 dark:bg-[#232328] flex items-center justify-between text-xs shrink-0">
+            <!-- Live vs Selectable Mode -->
+            <div class="flex items-center gap-1 bg-black/5 dark:bg-white/5 p-0.5 rounded-md">
+              <button id="btnModeLive" title="Live Interactive Preview" class="px-2 py-0.5 rounded bg-blue-600 text-white text-[11px] font-medium flex items-center gap-1">
+                <svg class="w-3 h-3 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                <span>Live</span>
+              </button>
+              <button id="btnModeSelect" title="Selectable Inspector Mode" class="px-2 py-0.5 rounded text-gray-600 dark:text-gray-300 text-[11px] font-medium flex items-center gap-1">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
+                <span>Select</span>
+              </button>
+            </div>
+
+            <!-- Device Appearance, Orientation, Frame -->
+            <div class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
+              <button id="btnCanvasColorScheme" title="Color Scheme (Light / Dark)" class="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              </button>
+              <button id="btnCanvasOrientation" title="Orientation (Portrait / Landscape)" class="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+              </button>
+              <button id="btnCanvasBezel" title="Toggle Device Frame" class="p-1 rounded text-blue-500 hover:bg-black/10 dark:hover:bg-white/10">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM DEBUG AREA (VARIABLES + CONSOLE) -->
+      <div id="bottomDebugArea" class="h-36 bg-[#F6F6F9] dark:bg-[#1B1B1F] border-t border-gray-300 dark:border-xc-border flex flex-col shrink-0">
+        <!-- Debug Toolbar -->
+        <div class="h-7 px-3 bg-[#EAEAEF] dark:bg-[#242429] border-b border-gray-300 dark:border-xc-border flex items-center justify-between text-xs shrink-0">
+          <div class="flex items-center gap-4">
+            <span class="font-semibold text-gray-700 dark:text-gray-200">Debug Area</span>
+            <span id="debugStateCount" class="text-[11px] text-gray-500">0 @State properties</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="consoleFilterInput" type="text" placeholder="Filter console" class="bg-white dark:bg-[#1B1B1F] border border-gray-300 dark:border-xc-border rounded px-2 py-0.2 text-[11px] focus:outline-none w-32" />
+            <button id="btnClearConsole" title="Clear Console" class="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 text-gray-500 dark:text-gray-400">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Split Variables & Console Output -->
+        <div class="flex-1 flex overflow-hidden">
+          <!-- Left: Live @State Variables Inspector -->
+          <div class="w-1/3 border-r border-gray-300 dark:border-xc-border overflow-y-auto p-2 font-mono text-[11.5px] space-y-1">
+            <div class="text-[10px] font-sans font-semibold uppercase tracking-wider text-gray-400 mb-1">State & Bindings</div>
+            <div id="debugVariablesList" class="space-y-1 text-gray-700 dark:text-gray-300">
+              <div class="text-gray-400 italic font-sans">No active @State</div>
+            </div>
+          </div>
+
+          <!-- Right: stdout print() Console -->
+          <div id="debugConsoleLogs" class="flex-1 overflow-y-auto p-2 font-mono text-[11.5px] space-y-1 select-text">
+            <div class="text-gray-400">MyApp Debugger attached. Output from print() appears here.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT INSPECTOR PANE (FILE & ATTRIBUTES INSPECTOR) -->
+    <aside id="rightInspector" class="w-60 bg-[#F2F2F7] dark:bg-xc-sidebar border-l border-gray-300 dark:border-xc-border flex flex-col shrink-0 overflow-y-auto">
+      <div class="h-8 border-b border-gray-300 dark:border-xc-border flex items-center justify-around px-2 text-gray-500 dark:text-gray-400 shrink-0">
+        <button id="inspTabFile" class="p-1.5 text-blue-500" title="File Inspector">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </button>
+        <button id="inspTabAttr" class="p-1.5 hover:text-gray-800 dark:hover:text-gray-200" title="Attributes Inspector">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        </button>
+      </div>
+
+      <!-- FILE INSPECTOR CONTENT -->
+      <div id="inspFileContent" class="p-3 space-y-4 text-xs">
+        <div>
+          <div class="text-[10.5px] font-semibold uppercase tracking-wider text-gray-400 mb-2">Identity and Type</div>
+          <div class="space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-gray-500">Name</span>
+              <span id="inspFileName" class="font-medium text-gray-800 dark:text-gray-200 truncate max-w-[130px]">ContentView.swift</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-gray-500">Type</span>
+              <span id="inspFileType" class="text-gray-700 dark:text-gray-300">Swift Source</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-gray-500">Lines</span>
+              <span id="inspFileLines" class="font-mono text-gray-700 dark:text-gray-300">18</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="border-t border-gray-300 dark:border-xc-border pt-3">
+          <div class="text-[10.5px] font-semibold uppercase tracking-wider text-gray-400 mb-2">Target Membership</div>
+          <label class="flex items-center gap-2 text-gray-800 dark:text-gray-200 cursor-pointer">
+            <input type="checkbox" checked disabled class="accent-blue-500 rounded" />
+            <span>MyApp</span>
+          </label>
+        </div>
+
+        <div class="border-t border-gray-300 dark:border-xc-border pt-3">
+          <div class="text-[10.5px] font-semibold uppercase tracking-wider text-gray-400 mb-2">Text Settings</div>
+          <div class="space-y-1.5 text-gray-600 dark:text-gray-300">
+            <div class="flex justify-between"><span>Encoding</span><span>UTF-8</span></div>
+            <div class="flex justify-between"><span>Line Endings</span><span>macOS (LF)</span></div>
+            <div class="flex justify-between"><span>Indent Width</span><span>4 spaces</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ATTRIBUTES INSPECTOR CONTENT -->
+      <div id="inspAttrContent" class="hidden p-3 space-y-4 text-xs">
+        <div class="text-[10.5px] font-semibold uppercase tracking-wider text-gray-400">SwiftUI Quick Modifiers</div>
+        <p class="text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">
+          Insert or append modifiers directly to your active view expression at the cursor:
+        </p>
+
+        <div class="space-y-2.5">
+          <div>
+            <label class="block text-[11px] text-gray-500 mb-1">Font Style</label>
+            <select id="attrFontSelect" class="w-full bg-white dark:bg-[#1E1E23] border border-gray-300 dark:border-xc-border rounded px-2 py-1 text-xs">
+              <option value="">Choose font...</option>
+              <option value=".font(.largeTitle)">Large Title</option>
+              <option value=".font(.title)">Title</option>
+              <option value=".font(.title2)">Title 2</option>
+              <option value=".font(.headline)">Headline</option>
+              <option value=".font(.body)">Body</option>
+              <option value=".font(.caption)">Caption</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-gray-500 mb-1">Foreground Color</label>
+            <div class="grid grid-cols-6 gap-1.5">
+              <button data-mod=".foregroundStyle(.blue)" class="attr-mod-btn h-5 rounded bg-[#0A84FF]" title=".blue"></button>
+              <button data-mod=".foregroundStyle(.green)" class="attr-mod-btn h-5 rounded bg-[#34C759]" title=".green"></button>
+              <button data-mod=".foregroundStyle(.orange)" class="attr-mod-btn h-5 rounded bg-[#FF9500]" title=".orange"></button>
+              <button data-mod=".foregroundStyle(.red)" class="attr-mod-btn h-5 rounded bg-[#FF3B30]" title=".red"></button>
+              <button data-mod=".foregroundStyle(.purple)" class="attr-mod-btn h-5 rounded bg-[#AF52DE]" title=".purple"></button>
+              <button data-mod=".foregroundStyle(.secondary)" class="attr-mod-btn h-5 rounded bg-[#8E8E93]" title=".secondary"></button>
+            </div>
+          </div>
+
+          <div class="pt-1 space-y-1.5">
+            <label class="block text-[11px] text-gray-500">Layout & Shape</label>
+            <button data-mod=".padding()" class="attr-mod-btn w-full py-1 px-2 rounded bg-white dark:bg-[#1E1E23] border border-gray-300 dark:border-xc-border hover:border-blue-500 text-left font-mono text-[11px]">+ .padding()</button>
+            <button data-mod=".background(.blue.opacity(0.15))" class="attr-mod-btn w-full py-1 px-2 rounded bg-white dark:bg-[#1E1E23] border border-gray-300 dark:border-xc-border hover:border-blue-500 text-left font-mono text-[11px]">+ .background(...)</button>
+            <button data-mod=".cornerRadius(12)" class="attr-mod-btn w-full py-1 px-2 rounded bg-white dark:bg-[#1E1E23] border border-gray-300 dark:border-xc-border hover:border-blue-500 text-left font-mono text-[11px]">+ .cornerRadius(12)</button>
+            <button data-mod=".shadow(radius: 6)" class="attr-mod-btn w-full py-1 px-2 rounded bg-white dark:bg-[#1E1E23] border border-gray-300 dark:border-xc-border hover:border-blue-500 text-left font-mono text-[11px]">+ .shadow(radius: 6)</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. XCODE "CHOOSE A TEMPLATE FOR YOUR NEW FILE" MODAL SHEET            -->
+  <!-- ===================================================================== -->
+  <div id="newFileModal" class="hidden fixed inset-0 bg-black/55 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-xl bg-[#F2F2F7] dark:bg-[#28282E] border border-gray-300 dark:border-xc-border rounded-xl shadow-2xl overflow-hidden flex flex-col">
+      <!-- Sheet Header -->
+      <div class="px-4 py-3 border-b border-gray-300 dark:border-xc-border flex items-center justify-between">
+        <span class="font-semibold text-sm text-gray-900 dark:text-white">Choose a template for your new file:</span>
+        <span class="text-xs text-gray-400">iOS</span>
+      </div>
+
+      <!-- Template Grid -->
+      <div class="p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white dark:bg-[#1E1E23]">
+        <button data-tpl="swiftui" class="tpl-card p-3 rounded-lg border-2 border-blue-500 bg-blue-500/10 flex flex-col items-center text-center gap-2 transition">
+          <div class="w-11 h-12 rounded-lg bg-gradient-to-b from-blue-500 to-cyan-500 text-white flex items-center justify-center shadow">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M21.8 16.4c-.1-.2-1.4-2.1-3.9-3.2.5-2.7-.5-6.2-3.4-9.1 1.1 2.2 1.4 4.3 1 6-2.4-1.6-5.4-4.2-7.8-6.8.9 1.8 2.2 3.6 3.7 5.2-2.2-1.2-4.6-3-6.6-4.9 1.2 2.3 3.4 4.8 6 6.8-2.3-.3-4.7-1.1-6.9-2.4 2.3 3.4 6.5 6.1 11.1 6.3-1.8 1.2-4.1 1.8-6.6 1.6 3.2 2.2 7.5 2.8 11.2 1.2 1.7-.7 2.8.8 3.2 1.3.2.2.5 0 .4-.3-.1-.4-.3-1.1-.4-1.7z"/></svg>
+          </div>
+          <span class="text-xs font-medium text-gray-900 dark:text-white">SwiftUI View</span>
+        </button>
+
+        <button data-tpl="swift" class="tpl-card p-3 rounded-lg border-2 border-transparent hover:bg-gray-100 dark:hover:bg-white/5 flex flex-col items-center text-center gap-2 transition">
+          <div class="w-11 h-12 rounded-lg bg-gradient-to-b from-orange-500 to-red-500 text-white flex items-center justify-center shadow">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M21.8 16.4c-.1-.2-1.4-2.1-3.9-3.2.5-2.7-.5-6.2-3.4-9.1 1.1 2.2 1.4 4.3 1 6-2.4-1.6-5.4-4.2-7.8-6.8.9 1.8 2.2 3.6 3.7 5.2-2.2-1.2-4.6-3-6.6-4.9 1.2 2.3 3.4 4.8 6 6.8-2.3-.3-4.7-1.1-6.9-2.4 2.3 3.4 6.5 6.1 11.1 6.3-1.8 1.2-4.1 1.8-6.6 1.6 3.2 2.2 7.5 2.8 11.2 1.2 1.7-.7 2.8.8 3.2 1.3.2.2.5 0 .4-.3-.1-.4-.3-1.1-.4-1.7z"/></svg>
+          </div>
+          <span class="text-xs font-medium text-gray-900 dark:text-white">Swift File</span>
+        </button>
+
+        <button data-tpl="viewmodel" class="tpl-card p-3 rounded-lg border-2 border-transparent hover:bg-gray-100 dark:hover:bg-white/5 flex flex-col items-center text-center gap-2 transition">
+          <div class="w-11 h-12 rounded-lg bg-gradient-to-b from-purple-500 to-indigo-600 text-white flex items-center justify-center shadow">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          </div>
+          <span class="text-xs font-medium text-gray-900 dark:text-white">Observable Model</span>
+        </button>
+
+        <button data-tpl="struct" class="tpl-card p-3 rounded-lg border-2 border-transparent hover:bg-gray-100 dark:hover:bg-white/5 flex flex-col items-center text-center gap-2 transition">
+          <div class="w-11 h-12 rounded-lg bg-gradient-to-b from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          </div>
+          <span class="text-xs font-medium text-gray-900 dark:text-white">Data Struct</span>
+        </button>
+      </div>
+
+      <!-- Save As & Group Destination -->
+      <div class="p-4 border-t border-gray-300 dark:border-xc-border space-y-3 text-xs">
+        <div class="flex items-center gap-3">
+          <label class="w-24 text-right text-gray-600 dark:text-gray-300 font-medium">Save As:</label>
+          <input id="newFileNameInput" type="text" value="NewView.swift" class="flex-1 bg-white dark:bg-[#1C1C21] border border-gray-300 dark:border-xc-border rounded px-2.5 py-1.5 text-gray-900 dark:text-white focus:outline-none focus:border-blue-500 font-mono" />
+        </div>
+        <div class="flex items-center gap-3">
+          <label class="w-24 text-right text-gray-600 dark:text-gray-300 font-medium">Group:</label>
+          <select id="newFileGroupSelect" class="flex-1 bg-white dark:bg-[#1C1C21] border border-gray-300 dark:border-xc-border rounded px-2.5 py-1.5 text-gray-900 dark:text-white focus:outline-none">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btnCancelNewFile" class="px-4 py-1.5 rounded-md bg-gray-200 dark:bg-white/10 hover:bg-gray-300 dark:hover:bg-white/15 text-gray-800 dark:text-gray-200 font-medium">Cancel</button>
+          <button id="btnCreateNewFile" class="px-4 py-1.5 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-medium shadow">Create</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTEXT MENU FOR PROJECT TREE -->
+  <div id="treeContextMenu" class="hidden fixed w-44 bg-white dark:bg-[#2C2C32] border border-gray-300 dark:border-xc-border rounded-lg shadow-xl py-1 z-50 text-xs">
+    <button id="ctxNewFile" class="w-full text-left px-3 py-1.5 hover:bg-blue-600 hover:text-white">New File...</button>
+    <button id="ctxNewGroup" class="w-full text-left px-3 py-1.5 hover:bg-blue-600 hover:text-white">New Group</button>
+    <div class="my-1 border-t border-gray-200 dark:border-xc-border"></div>
+    <button id="ctxRename" class="w-full text-left px-3 py-1.5 hover:bg-blue-600 hover:text-white">Rename</button>
+    <button id="ctxDelete" class="w-full text-left px-3 py-1.5 text-red-500 hover:bg-red-600 hover:text-white">Delete</button>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DEFAULT CLEAN XCODE NEW PROJECT WORKSPACE (NO TUTORIAL BLOAT)
+    // =========================================================================
+    const STORAGE_KEY = 'xcode16_swiftui_workspace_v1';
+
+    const DEFAULT_WORKSPACE = {
+      groups: [
+        { id: 'grp_root', name: 'MyApp', expanded: true }
+      ],
+      files: [
+        {
+          id: 'file_app',
+          groupId: 'grp_root',
+          name: 'MyAppApp.swift',
+          type: 'swift',
+          code: `import SwiftUI
+
+@main
+struct MyAppApp: App {
+    var body: some Scene {
+        WindowGroup {
+            ContentView()
+        }
+    }
+}`
+        },
+        {
+          id: 'file_content',
+          groupId: 'grp_root',
+          name: 'ContentView.swift',
+          type: 'swift',
+          code: `import SwiftUI
+
+struct ContentView: View {
+    var body: some View {
+        VStack {
+            Image(systemName: "globe")
+                .imageScale(.large)
+                .foregroundStyle(.tint)
+            Text("Hello, world!")
+        }
+        .padding()
+    }
+}
+
+#Preview {
+    ContentView()
+}`
+        },
+        {
+          id: 'file_assets',
+          groupId: 'grp_root',
+          name: 'Assets.xcassets',
+          type: 'assets',
+          code: ''
+        }
+      ],
+      colors: [
+        { name: 'AccentColor', hex: '#0A84FF' }
+      ],
+      openTabs: ['file_content', 'file_app'],
+      activeFileId: 'file_content'
+    };
+
+    let workspace = loadWorkspace();
+
+    function loadWorkspace() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.files) && parsed.files.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_WORKSPACE));
+    }
+
+    function saveWorkspace() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(workspace));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 2. CRISP SF SYMBOLS VECTOR LIBRARY (60+ APPLE SYMBOLS)
+    // =========================================================================
+    const SF_SYMBOLS = {
+      'globe': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="w-[1em] h-[1em] inline-block"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
+      'swift': `<svg viewBox="0 0 24 24" fill="currentColor" class="w-[1em] h-[1em] inline-block"><path d="M21.8 16.4c-.1-.2-1.4-2.1-3.9-3.2.5-2.7-.5-6.2-3.4-9.1 1.1 2.2 1.4 4.3 1 6-2.4-1.6-5.4-4.2-7.8-6.8.9 1.8 2.2 3.6 3.7 5.2-2.2-1.2-4.6-3-6.6-4.9 1.2 2.3 3.4 4.8 6 6.8-2.3-.3-4.7-1.1-6.9-2.4 2.3 3.4 6.5 6.1 11.1 6.3-1.8 1.2-4.1 1.8-6.6 1.6 3.2 2.2 7.5 2.8 11.2 1.2 1.7-.7 2.8.8 3.2 1.3.2.2.5 0 .4-.3-.1-.4-.3-1.1-.4-1.7z"/></svg>`,
+      'applelogo': `<svg viewBox="0 0 24 24" fill="currentColor" class="w-[1em] h-[1em] inline-block"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.08-.52 2.72-1.3"/></svg>`,
+      'sparkles': `<svg viewBox="0 0 24 24" fill="currentColor" class="w-[1em] h-[1em] inline-block"><path d="M9.5 2l1.8 4.7L16 8.5l-4.7 1.8L9.5 15l-1.8-4.7L3 8.5l4.7-1.8L9.5 2zm8.5 10l1.1 2.9L22 16l-2.9 1.1L18 20l-1.1-2.9L14 16l2.9-1.1L18 12z"/></svg>`,
+      'heart.fill': `<svg viewBox="0 0 24 24" fill="currentColor" class="w-[1em] h-[1em] inline-block"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`,
+      'heart': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-[1em] h-[1em] inline-block"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
+      'star.fill': `<svg viewBox="0 0 24 24" fill="currentColor" class="w-[1em] h-[1em] inline-block"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`,
+      'star': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-[1em] h-[1em] inline-block"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+      'plus': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="w-[1em] h-[1em] inline-block"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+      'plus.circle.fill': `<svg viewBox="0 0 24 24" fill="currentColor" class="w-[1em] h-[1em] inline-block"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>`,
+      'checkmark.circle.fill': `<svg viewBox="0 0 24 24" fill="currentColor" class="w-[1em] h-[1em] inline-block"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>`,
+      'xmark.circle.fill': `<svg viewBox="0 0 24 24" fill="currentColor" class="w-[1em] h-[1em] inline-block"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg>`,
+      'person.fill': `<svg viewBox="0 0 24 24" fill="currentColor" class="w-[1em] h-[1em] inline-block"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>`,
+      'person.crop.circle.fill': `<svg viewBox="0 0 24 24" fill="currentColor" class="w-[1em] h-[1em] inline-block"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm0 14c-2.67 0-5.02-1.31-6.48-3.32.04-2.15 4.32-3.33 6.48-3.33 2.15 0 6.44 1.18 6.48 3.33C17.02 18.69 14.67 20 12 20z"/></svg>`,
+      'gear': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-[1em] h-[1em] inline-block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+      'house.fill': `<svg viewBox="0 0 24 24" fill="currentColor" class="w-[1em] h-[1em] inline-block"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>`,
+      'magnifyingglass': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="w-[1em] h-[1em] inline-block"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
+      'bell.fill': `<svg viewBox="0 0 24 24" fill="currentColor" class="w-[1em] h-[1em] inline-block"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>`,
+      'flame.fill': `<svg viewBox="0 0 24 24" fill="currentColor" class="w-[1em] h-[1em] inline-block"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"/></svg>`,
+      'bolt.fill': `<svg viewBox="0 0 24 24" fill="currentColor" class="w-[1em] h-[1em] inline-block"><path d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/></svg>`,
+      'camera.fill': `<svg viewBox="0 0 24 24" fill="currentColor" class="w-[1em] h-[1em] inline-block"><circle cx="12" cy="12" r="3.2"/><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>`,
+      'trash.fill': `<svg viewBox="0 0 24 24" fill="currentColor" class="w-[1em] h-[1em] inline-block"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>`,
+      'pencil': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-[1em] h-[1em] inline-block"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>`,
+      'paperplane.fill': `<svg viewBox="0 0 24 24" fill="currentColor" class="w-[1em] h-[1em] inline-block"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>`,
+      'bookmark.fill': `<svg viewBox="0 0 24 24" fill="currentColor" class="w-[1em] h-[1em] inline-block"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>`,
+      'cart.fill': `<svg viewBox="0 0 24 24" fill="currentColor" class="w-[1em] h-[1em] inline-block"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg>`,
+      'chevron.right': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" class="w-[0.85em] h-[0.85em] inline-block"><polyline points="9 18 15 12 9 6"/></svg>`,
+      'chevron.left': `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" class="w-[0.85em] h-[0.85em] inline-block"><polyline points="15 18 9 12 15 6"/></svg>`
+    };
+
+    function getSfSymbolSvg(name) {
+      return SF_SYMBOLS[name] || `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="w-[1em] h-[1em] inline-block"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="3"/></svg>`;
+    }
+
+    // =========================================================================
+    // 3. XCODE LIBRARY SNIPPETS
+    // =========================================================================
+    const XCODE_LIBRARY = {
+      views: [
+        { name: 'VStack', desc: 'Vertical stack container', code: `VStack(spacing: 12) {\n    Text("First")\n    Text("Second")\n}` },
+        { name: 'HStack', desc: 'Horizontal stack container', code: `HStack(spacing: 12) {\n    Image(systemName: "star.fill")\n    Text("Label")\n}` },
+        { name: 'ZStack', desc: 'Overlay stack container', code: `ZStack {\n    RoundedRectangle(cornerRadius: 12)\n        .fill(.blue)\n        .frame(width: 120, height: 60)\n    Text("Overlay")\n        .foregroundStyle(.white)\n}` },
+        { name: 'NavigationStack', desc: 'Hierarchical navigation', code: `NavigationStack {\n    VStack {\n        Text("Home Screen")\n    }\n    .navigationTitle("Title")\n}` },
+        { name: 'ScrollView', desc: 'Scrollable container', code: `ScrollView {\n    VStack(spacing: 12) {\n        Text("Scrollable Content")\n    }\n}` },
+        { name: 'Text', desc: 'Static or dynamic text', code: `Text("Hello, SwiftUI!")` },
+        { name: 'Image (SF Symbol)', desc: 'Vector system symbol', code: `Image(systemName: "sparkles")` },
+        { name: 'Button', desc: 'Interactive action button', code: `Button("Tap Me") {\n    print("Button tapped")\n}` },
+        { name: 'TextField', desc: 'Editable text input', code: `TextField("Placeholder", text: $text)` },
+        { name: 'Toggle', desc: 'Boolean switch control', code: `Toggle("Enable Option", isOn: $isOn)` },
+        { name: 'Slider', desc: 'Continuous value slider', code: `Slider(value: $value, in: 0...100)` },
+        { name: 'Spacer', desc: 'Flexible expanding space', code: `Spacer()` },
+        { name: 'Divider', desc: 'Visual separator line', code: `Divider()` }
+      ],
+      modifiers: [
+        { name: 'Padding', desc: '.padding()', code: `.padding()` },
+        { name: 'Foreground Style', desc: '.foregroundStyle(.blue)', code: `.foregroundStyle(.blue)` },
+        { name: 'Background', desc: '.background(...)', code: `.background(.blue.opacity(0.15))` },
+        { name: 'Corner Radius', desc: '.cornerRadius(12)', code: `.cornerRadius(12)` },
+        { name: 'Frame', desc: '.frame(maxWidth: .infinity)', code: `.frame(maxWidth: .infinity)` },
+        { name: 'Shadow', desc: '.shadow(radius: 5)', code: `.shadow(radius: 5)` },
+        { name: 'Font', desc: '.font(.headline)', code: `.font(.headline)` },
+        { name: 'Bold', desc: '.bold()', code: `.bold()` }
+      ]
+    };
+
+    // =========================================================================
+    // 4. UI STATE & DOM REFERENCES
+    // =========================================================================
+    let simDarkMode = false;
+    let simLandscape = false;
+    let simShowBezel = true;
+    let canvasSelectableMode = false;
+    let currentDestination = 'iphone16pro';
+    let runtimeState = {};
+    let navStackHistory = []; // For NavigationLink push/pop
+    let selectedTemplateType = 'swiftui';
+    let contextTarget = null;
+    let activeLibTab = 'views';
+
+    const codeTextarea = document.getElementById('codeTextarea');
+    const codeBackdrop = document.getElementById('codeBackdrop');
+    const gutterLines = document.getElementById('gutterLines');
+    const swiftuiRoot = document.getElementById('swiftuiRoot');
+
+    // =========================================================================
+    // 5. SYNTAX HIGHLIGHTING & EDITOR UX
+    // =========================================================================
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function highlightSwiftCode(code) {
+      let html = escapeHtml(code);
+      html = html.replace(/(\/\/.*)/g, '<span class="s-com">$1</span>');
+      html = html.replace(/("(?:[^"\\]|\\.)*")/g, '<span class="s-str">$1</span>');
+      html = html.replace(/\b(import|struct|class|var|let|some|func|if|else|for|in|true|false|return|private|public)\b/g, '<span class="s-kw">$1</span>');
+      html = html.replace(/(@main|@State|@Binding|@Observable|@StateObject|@ObservedObject|@Environment|#Preview)\b/g, '<span class="s-kw">$1</span>');
+      html = html.replace(/\b(App|Scene|WindowGroup|View|VStack|HStack|ZStack|ScrollView|List|NavigationStack|NavigationView|NavigationLink|Text|Image|Button|TextField|SecureField|Toggle|Slider|Stepper|Picker|ProgressView|Spacer|Divider|RoundedRectangle|Rectangle|Circle|Capsule|Color|LinearGradient|Int|Double|String|Bool)\b/g, '<span class="s-type">$1</span>');
+      html = html.replace(/(\.[a-zA-Z_][a-zA-Z0-9_]*)(?=\s*\()/g, '<span class="s-mod">$1</span>');
+      html = html.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="s-num">$1</span>');
+      return html + (code.endsWith('\n') ? ' ' : '');
+    }
+
+    function syncEditorDisplay() {
+      const val = codeTextarea.value;
+      codeBackdrop.innerHTML = highlightSwiftCode(val);
+      const lineCount = val.split('\n').length;
+      gutterLines.innerHTML = Array.from({ length: lineCount }, (_, i) => i + 1).join('<br>');
+      document.getElementById('inspFileLines').textContent = lineCount;
+    }
+
+    function updateCursorAndActiveLine() {
+      const pos = codeTextarea.selectionStart;
+      const before = codeTextarea.value.substring(0, pos);
+      const lines = before.split('\n');
+      const lineNum = lines.length;
+      const colNum = lines[lineNum - 1].length + 1;
+      document.getElementById('cursorIndicator').textContent = `Ln ${lineNum}, Col ${colNum}`;
+
+      const topPx = 12 + (lineNum - 1) * 21 - codeTextarea.scrollTop;
+      document.getElementById('activeLineHighlight').style.top = `${topPx}px`;
+    }
+
+    // =========================================================================
+    // 6. MULTI-FILE SWIFTUI COMPILER & INTERACTIVE RUNTIME ENGINE
+    // =========================================================================
+    const SYSTEM_COLORS = {
+      blue: '#0A84FF',
+      red: '#FF3B30',
+      green: '#34C759',
+      orange: '#FF9500',
+      purple: '#AF52DE',
+      pink: '#FF2D55',
+      yellow: '#FFCC00',
+      teal: '#5AC8FA',
+      indigo: '#5856D6',
+      mint: '#00C7BE',
+      cyan: '#32ADE6',
+      brown: '#A2845E',
+      white: '#FFFFFF',
+      black: '#000000',
+      gray: '#8E8E93',
+      tint: '#0A84FF',
+      primary: 'var(--ios-primary)',
+      secondary: 'var(--ios-secondary)'
+    };
+
+    function resolveColor(expr) {
+      if (!expr) return null;
+      expr = expr.trim();
+
+      // Asset Catalog Color("CustomName")
+      const assetMatch = expr.match(/^Color\("([^"]+)"\)$/);
+      if (assetMatch) {
+        const found = workspace.colors.find(c => c.name === assetMatch[1]);
+        return found ? found.hex : '#0A84FF';
+      }
+
+      // .color.opacity(x)
+      const opMatch = expr.match(/^(?:Color)?\.([a-zA-Z]+)\.opacity\(([0-9.]+)\)$/);
+      if (opMatch) {
+        const base = SYSTEM_COLORS[opMatch[1]] || '#8E8E93';
+        const alpha = parseFloat(opMatch[2]);
+        return hexToRgba(base, alpha);
+      }
+
+      const simple = expr.match(/^(?:Color)?\.([a-zA-Z]+)$/);
+      if (simple && SYSTEM_COLORS[simple[1]]) return SYSTEM_COLORS[simple[1]];
+
+      return null;
+    }
+
+    function hexToRgba(hex, alpha) {
+      if (hex.startsWith('var(')) return `rgba(142, 142, 147, ${alpha})`;
+      const clean = hex.replace('#', '');
+      const r = parseInt(clean.substring(0, 2), 16);
+      const g = parseInt(clean.substring(2, 4), 16);
+      const b = parseInt(clean.substring(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function extractBlock(str, openIdx) {
+      let depth = 0, inStr = false;
+      for (let i = openIdx; i < str.length; i++) {
+        const c = str[i];
+        if (c === '"' && str[i - 1] !== '\\') inStr = !inStr;
+        if (!inStr) {
+          if (c === '{') depth++;
+          else if (c === '}') {
+            depth--;
+            if (depth === 0) return { content: str.slice(openIdx + 1, i), endIndex: i };
+          }
+        }
+      }
+      return null;
+    }
+
+    function extractParens(str, openIdx) {
+      let depth = 0, inStr = false;
+      for (let i = openIdx; i < str.length; i++) {
+        const c = str[i];
+        if (c === '"' && str[i - 1] !== '\\') inStr = !inStr;
+        if (!inStr) {
+          if (c === '(') depth++;
+          else if (c === ')') {
+            depth--;
+            if (depth === 0) return { content: str.slice(openIdx + 1, i), endIndex: i };
+          }
+        }
+      }
+      return null;
+    }
+
+    // Collect all custom `struct CustomName: View` across ALL project files!
+    function collectProjectCustomViews() {
+      const registry = {};
+      workspace.files.filter(f => f.type === 'swift').forEach(file => {
+        const structRegex = /struct\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*:\s*View\s*\{/g;
+        let m;
+        while ((m = structRegex.exec(file.code)) !== null) {
+          const structName = m[1];
+          const openBrace = m.index + m[0].length - 1;
+          const structBlock = extractBlock(file.code, openBrace);
+          if (structBlock) {
+            const bodyMatch = structBlock.content.match(/var\s+body\s*:\s*some\s+View\s*\{/);
+            if (bodyMatch) {
+              const bodyOpen = bodyMatch.index + bodyMatch[0].length - 1;
+              const bodyBlock = extractBlock(structBlock.content, bodyOpen);
+              if (bodyBlock) {
+                registry[structName] = {
+                  structCode: structBlock.content,
+                  bodyCode: bodyBlock.content
+                };
+              }
+            }
+          }
+        }
+      });
+      return registry;
+    }
+
+    function syncRuntimeState(code, preserve) {
+      const regex = /@State\s+(?:private\s+)?var\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*(?::\s*[a-zA-Z0-9_<>\[\]]+\s*)?=\s*([^\n]+)/g;
+      let m;
+      const keys = new Set();
+      while ((m = regex.exec(code)) !== null) {
+        const k = m[1];
+        const raw = m[2].trim();
+        keys.add(k);
+        if (!preserve || !(k in runtimeState)) {
+          if (raw.startsWith('"') && raw.endsWith('"')) runtimeState[k] = raw.slice(1, -1);
+          else if (raw === 'true') runtimeState[k] = true;
+          else if (raw === 'false') runtimeState[k] = false;
+          else if (!isNaN(Number(raw))) runtimeState[k] = Number(raw);
+          else runtimeState[k] = raw;
+        }
+      }
+      Object.keys(runtimeState).forEach(k => { if (!keys.has(k)) delete runtimeState[k]; });
+      renderDebugVariables();
+    }
+
+    function renderDebugVariables() {
+      const list = document.getElementById('debugVariablesList');
+      const entries = Object.entries(runtimeState);
+      document.getElementById('debugStateCount').textContent = `${entries.length} @State properties`;
+      if (entries.length === 0) {
+        list.innerHTML = `<div class="text-gray-400 italic font-sans">No active @State</div>`;
+        return;
+      }
+      list.innerHTML = entries.map(([k, v]) => {
+        const valStr = typeof v === 'string' ? `"${escapeHtml(v)}"` : String(v);
+        return `<div class="flex items-center justify-between px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/5">
+          <span class="text-purple-500 font-semibold">${k}</span>
+          <span class="text-gray-800 dark:text-gray-200">${valStr}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function evalExpr(expr, scope) {
+      expr = expr.trim();
+      const tern = expr.match(/^(.+?)\s*\?\s*(.+?)\s*:\s*(.+)$/);
+      if (tern) {
+        return evalExpr(evalCond(tern[1], scope) ? tern[2] : tern[3], scope);
+      }
+      if (expr.startsWith('"') && expr.endsWith('"')) {
+        return expr.slice(1, -1).replace(/\\\(([^)]+)\)/g, (_, inner) => evalValue(inner.trim(), scope));
+      }
+      return String(evalValue(expr, scope));
+    }
+
+    function evalValue(expr, scope) {
+      expr = expr.trim();
+      if (scope && expr in scope) return scope[expr];
+      if (expr in runtimeState) return runtimeState[expr];
+      const intCast = expr.match(/^Int\(([^)]+)\)$/);
+      if (intCast) {
+        const n = Number(evalValue(intCast[1], scope));
+        return isNaN(n) ? 0 : Math.floor(n);
+      }
+      if (!isNaN(Number(expr))) return Number(expr);
+      return expr;
+    }
+
+    function evalCond(cond, scope) {
+      cond = cond.trim();
+      if (cond.startsWith('!')) return !evalCond(cond.slice(1), scope);
+      if (scope && cond in scope) return Boolean(scope[cond]);
+      if (cond in runtimeState) return Boolean(runtimeState[cond]);
+      const cmp = cond.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*(==|!=|<|>|<=|>=)\s*(.+)$/);
+      if (cmp) {
+        const l = evalValue(cmp[1], scope);
+        const r = evalValue(cmp[3], scope);
+        if (cmp[2] === '==') return l == r;
+        if (cmp[2] === '!=') return l != r;
+        if (cmp[2] === '<') return l < r;
+        if (cmp[2] === '>') return l > r;
+        if (cmp[2] === '<=') return l <= r;
+        if (cmp[2] === '>=') return l >= r;
+      }
+      return false;
+    }
+
+    function runSwiftActions(blockCode) {
+      const lines = blockCode.split('\n').map(l => l.trim()).filter(Boolean);
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const printM = line.match(/^print\((.+)\)$/);
+        if (printM) {
+          appendConsoleLog(evalExpr(printM[1]));
+          continue;
+        }
+        const togM = line.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\.toggle\(\)$/);
+        if (togM && togM[1] in runtimeState) {
+          runtimeState[togM[1]] = !runtimeState[togM[1]];
+          continue;
+        }
+        const incM = line.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*(\+=|-=)\s*(.+)$/);
+        if (incM && incM[1] in runtimeState) {
+          const d = Number(evalValue(incM[3])) || 0;
+          runtimeState[incM[1]] = incM[2] === '+=' ? Number(runtimeState[incM[1]]) + d : Number(runtimeState[incM[1]]) - d;
+          continue;
+        }
+        const eqM = line.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(.+)$/);
+        if (eqM && eqM[1] in runtimeState) {
+          const rhs = eqM[2].trim();
+          if (rhs === 'true') runtimeState[eqM[1]] = true;
+          else if (rhs === 'false') runtimeState[eqM[1]] = false;
+          else if (rhs.startsWith('"') && rhs.endsWith('"')) runtimeState[eqM[1]] = evalExpr(rhs);
+          else if (!isNaN(Number(rhs))) runtimeState[eqM[1]] = Number(rhs);
+          else runtimeState[eqM[1]] = evalValue(rhs);
+        }
+      }
+      renderDebugVariables();
+      compileAndRenderCanvas(true);
+    }
+
+    function parseModifiers(str, startIdx) {
+      let i = startIdx;
+      const mods = [];
+      while (i < str.length) {
+        while (i < str.length && /\s/.test(str[i])) i++;
+        if (str[i] !== '.') break;
+        i++;
+        const m = str.slice(i).match(/^([a-zA-Z_][a-zA-Z0-9_]*)/);
+        if (!m) break;
+        const name = m[1];
+        i += name.length;
+        while (i < str.length && /\s/.test(str[i])) i++;
+        if (str[i] === '(') {
+          const p = extractParens(str, i);
+          if (!p) break;
+          mods.push({ name, args: p.content.trim() });
+          i = p.endIndex + 1;
+        } else {
+          mods.push({ name, args: '' });
+        }
+      }
+      return { mods, nextIndex: i };
+    }
+
+    function applyModifiers(el, mods, scope, navMeta) {
+      let cur = el;
+      let scale = null, rotate = null, animated = false;
+
+      for (const { name, args } of mods) {
+        if (name === 'font') {
+          if (args === '.largeTitle') { cur.style.fontSize = '28px'; cur.style.fontWeight = '700'; }
+          else if (args === '.title') { cur.style.fontSize = '23px'; cur.style.fontWeight = '700'; }
+          else if (args === '.title2') { cur.style.fontSize = '20px'; cur.style.fontWeight = '700'; }
+          else if (args === '.title3') { cur.style.fontSize = '18px'; cur.style.fontWeight = '600'; }
+          else if (args === '.headline') { cur.style.fontSize = '15px'; cur.style.fontWeight = '600'; }
+          else if (args === '.subheadline') { cur.style.fontSize = '13.5px'; }
+          else if (args === '.caption') { cur.style.fontSize = '11.5px'; }
+          else {
+            const sm = args.match(/size:\s*(\d+)/);
+            if (sm) cur.style.fontSize = `${sm[1]}px`;
+          }
+        } else if (name === 'bold') {
+          cur.style.fontWeight = '700';
+        } else if (name === 'imageScale') {
+          if (args === '.large') cur.style.fontSize = '26px';
+          else if (args === '.medium') cur.style.fontSize = '18px';
+          else if (args === '.small') cur.style.fontSize = '13px';
+        } else if (name === 'foregroundStyle' || name === 'foregroundColor' || name === 'tint') {
+          const col = resolveColor(args);
+          if (col) cur.style.color = col;
+        } else if (name === 'fill') {
+          const col = resolveColor(args);
+          if (col) cur.style.backgroundColor = col;
+        } else if (name === 'multilineTextAlignment') {
+          if (args.includes('center')) cur.style.textAlign = 'center';
+          else if (args.includes('trailing')) cur.style.textAlign = 'right';
+          else cur.style.textAlign = 'left';
+        } else if (name === 'padding') {
+          const wrap = document.createElement('div');
+          wrap.style.display = cur.style.width === '100%' ? 'flex' : 'inline-flex';
+          wrap.style.flexDirection = 'column';
+          wrap.style.alignItems = 'inherit';
+          wrap.appendChild(cur);
+          cur = wrap;
+
+          if (!args) cur.style.padding = '14px';
+          else if (!isNaN(Number(args))) cur.style.padding = `${args}px`;
+          else {
+            const hm = args.match(/\.horizontal,\s*(\d+)/);
+            const vm = args.match(/\.vertical,\s*(\d+)/);
+            if (hm) { cur.style.paddingLeft = `${hm[1]}px`; cur.style.paddingRight = `${hm[1]}px`; }
+            if (vm) { cur.style.paddingTop = `${vm[1]}px`; cur.style.paddingBottom = `${vm[1]}px`; }
+          }
+        } else if (name === 'background') {
+          const col = resolveColor(args);
+          if (col) cur.style.backgroundColor = col;
+        } else if (name === 'cornerRadius') {
+          const r = parseFloat(args);
+          if (!isNaN(r)) { cur.style.borderRadius = `${r}px`; cur.style.overflow = 'hidden'; }
+        } else if (name === 'frame') {
+          const wm = args.match(/width:\s*(\d+)/);
+          const hm = args.match(/height:\s*(\d+)/);
+          if (wm) cur.style.width = `${wm[1]}px`;
+          if (hm) cur.style.height = `${hm[1]}px`;
+          if (args.includes('maxWidth: .infinity')) {
+            cur.style.width = '100%';
+            cur.style.display = 'flex';
+            cur.style.justifyContent = 'center';
+          }
+        } else if (name === 'shadow') {
+          const rm = args.match(/radius:\s*(\d+)/);
+          const r = rm ? Number(rm[1]) : 5;
+          cur.style.boxShadow = `0 ${Math.round(r * 0.5)}px ${r * 2}px rgba(0,0,0,0.22)`;
+        } else if (name === 'opacity') {
+          const op = parseFloat(args);
+          if (!isNaN(op)) cur.style.opacity = op;
+        } else if (name === 'scaleEffect') {
+          scale = evalValue(args, scope);
+        } else if (name === 'rotationEffect') {
+          const dm = args.match(/\.degrees\(([^)]+)\)/);
+          rotate = dm ? evalValue(dm[1], scope) : evalValue(args, scope);
+        } else if (name === 'animation') {
+          animated = true;
+        } else if (name === 'navigationTitle' && navMeta) {
+          navMeta.title = evalExpr(args, scope);
+        }
+      }
+
+      if (scale !== null || rotate !== null) {
+        const tf = [];
+        if (scale !== null) tf.push(`scale(${scale})`);
+        if (rotate !== null) tf.push(`rotate(${rotate}deg)`);
+        cur.style.transform = tf.join(' ');
+        if (animated) cur.style.transition = 'transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)';
+      }
+
+      if (canvasSelectableMode) {
+        cur.classList.add('selectable-hover');
+        cur.addEventListener('click', (e) => {
+          e.stopPropagation();
+          document.querySelectorAll('.selectable-selected').forEach(n => n.classList.remove('selectable-selected'));
+          cur.classList.add('selectable-selected');
+          // Switch to Attributes Inspector automatically when selecting element in Select mode
+          document.getElementById('inspTabAttr').click();
+        });
+      }
+
+      return cur;
+    }
+
+    function parseViewNodes(blockStr, customViews, scope = {}, navMeta = null, depth = 0) {
+      if (depth > 15) return [];
+      const clean = blockStr.replace(/\/\/.*$/gm, '');
+      const nodes = [];
+      let i = 0;
+
+      while (i < clean.length) {
+        while (i < clean.length && /\s/.test(clean[i])) i++;
+        if (i >= clean.length) break;
+
+        // Conditional if { ... }
+        if (clean.slice(i).startsWith('if ') || clean.slice(i).startsWith('if(')) {
+          i += 2;
+          const openB = clean.indexOf('{', i);
+          if (openB === -1) break;
+          const cond = clean.slice(i, openB).trim();
+          const blk = extractBlock(clean, openB);
+          if (!blk) break;
+          i = blk.endIndex + 1;
+          if (evalCond(cond, scope)) {
+            nodes.push(...parseViewNodes(blk.content, customViews, scope, navMeta, depth + 1));
+          }
+          continue;
+        }
+
+        const idM = clean.slice(i).match(/^([a-zA-Z_][a-zA-Z0-9_]*)/);
+        if (!idM) { i++; continue; }
+        const viewName = idM[1];
+        i += viewName.length;
+        while (i < clean.length && /\s/.test(clean[i])) i++;
+
+        let args = '';
+        let childBlock = null;
+        if (clean[i] === '(') {
+          const p = extractParens(clean, i);
+          if (!p) break;
+          args = p.content.trim();
+          i = p.endIndex + 1;
+          while (i < clean.length && /\s/.test(clean[i])) i++;
+        }
+        if (clean[i] === '{') {
+          const b = extractBlock(clean, i);
+          if (!b) break;
+          childBlock = b.content;
+          i = b.endIndex + 1;
+        }
+
+        const { mods, nextIndex } = parseModifiers(clean, i);
+        i = nextIndex;
+
+        const el = createSwiftUIElement(viewName, args, childBlock, mods, customViews, scope, navMeta, depth);
+        if (el) nodes.push(el);
+      }
+      return nodes;
+    }
+
+    function createSwiftUIElement(viewName, args, childBlock, mods, customViews, scope, navMeta, depth) {
+      let el = null;
+
+      // Cross-file Custom View Struct! (e.g. ProfileCard() defined in another file)
+      if (customViews[viewName]) {
+        el = document.createElement('div');
+        el.className = 'flex flex-col items-center';
+        const childScope = { ...scope };
+        if (args) {
+          args.split(',').forEach(pair => {
+            const [k, v] = pair.split(':').map(s => s.trim());
+            if (k && v !== undefined) childScope[k] = evalExpr(v, scope);
+          });
+        }
+        parseViewNodes(customViews[viewName].bodyCode, customViews, childScope, navMeta, depth + 1)
+          .forEach(c => el.appendChild(c));
+      } else if (viewName === 'NavigationStack' || viewName === 'NavigationView') {
+        el = document.createElement('div');
+        el.className = 'w-full h-full flex flex-col';
+        const localNav = { title: '' };
+
+        if (navStackHistory.length > 0) {
+          const currentDest = navStackHistory[navStackHistory.length - 1];
+          const navBar = document.createElement('div');
+          navBar.className = 'px-3 py-2 flex items-center gap-1 text-blue-500 text-xs font-medium border-b border-gray-300/30';
+          navBar.innerHTML = `${getSfSymbolSvg('chevron.left')} <span>Back</span>`;
+          navBar.style.cursor = 'pointer';
+          navBar.addEventListener('click', () => {
+            navStackHistory.pop();
+            compileAndRenderCanvas(true);
+          });
+          el.appendChild(navBar);
+
+          const bodyWrap = document.createElement('div');
+          bodyWrap.className = 'flex-1 p-3 flex flex-col items-center justify-center';
+          parseViewNodes(currentDest.code, customViews, scope, localNav, depth + 1).forEach(c => bodyWrap.appendChild(c));
+          el.appendChild(bodyWrap);
+        } else {
+          const contentWrap = document.createElement('div');
+          contentWrap.className = 'flex-1 flex flex-col items-center justify-center w-full';
+          if (childBlock !== null) {
+            parseViewNodes(childBlock, customViews, scope, localNav, depth + 1).forEach(c => contentWrap.appendChild(c));
+          }
+          if (localNav.title) {
+            const titleHeader = document.createElement('div');
+            titleHeader.className = 'w-full px-4 pt-1 pb-2 text-xl font-bold text-left';
+            titleHeader.textContent = localNav.title;
+            el.appendChild(titleHeader);
+          }
+          el.appendChild(contentWrap);
+        }
+      } else if (viewName === 'NavigationLink') {
+        el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'w-full px-3 py-2 rounded-lg bg-gray-500/10 flex items-center justify-between text-sm font-medium text-blue-500 hover:bg-gray-500/15 transition';
+        const label = evalExpr(args, scope);
+        el.innerHTML = `<span>${escapeHtml(label)}</span><span class="text-gray-400">${getSfSymbolSvg('chevron.right')}</span>`;
+        if (childBlock !== null) {
+          el.addEventListener('click', () => {
+            navStackHistory.push({ label, code: childBlock });
+            compileAndRenderCanvas(true);
+          });
+        }
+      } else if (viewName === 'VStack') {
+        el = document.createElement('div');
+        el.className = 'flex flex-col w-full';
+        const sm = args.match(/spacing:\s*(\d+)/);
+        el.style.gap = sm ? `${sm[1]}px` : '8px';
+        el.style.alignItems = args.includes('.leading') ? 'flex-start' : args.includes('.trailing') ? 'flex-end' : 'center';
+        if (childBlock !== null) parseViewNodes(childBlock, customViews, scope, navMeta, depth + 1).forEach(c => el.appendChild(c));
+      } else if (viewName === 'HStack') {
+        el = document.createElement('div');
+        el.className = 'flex flex-row items-center w-full';
+        const sm = args.match(/spacing:\s*(\d+)/);
+        el.style.gap = sm ? `${sm[1]}px` : '8px';
+        if (childBlock !== null) parseViewNodes(childBlock, customViews, scope, navMeta, depth + 1).forEach(c => el.appendChild(c));
+      } else if (viewName === 'ZStack') {
+        el = document.createElement('div');
+        el.className = 'relative grid place-items-center';
+        if (childBlock !== null) {
+          parseViewNodes(childBlock, customViews, scope, navMeta, depth + 1).forEach(c => {
+            c.style.gridArea = '1 / 1';
+            el.appendChild(c);
+          });
+        }
+      } else if (viewName === 'ScrollView' || viewName === 'List') {
+        el = document.createElement('div');
+        el.className = 'w-full h-full overflow-y-auto sim-scroll flex flex-col gap-2 px-3 py-2';
+        if (childBlock !== null) parseViewNodes(childBlock, customViews, scope, navMeta, depth + 1).forEach(c => el.appendChild(c));
+      } else if (viewName === 'ForEach') {
+        el = document.createElement('div');
+        el.className = 'flex flex-col w-full gap-2';
+        const rangeM = args.match(/^(\d+)\.\.<(\d+)/);
+        if (rangeM && childBlock !== null) {
+          const start = Number(rangeM[1]), end = Math.min(Number(rangeM[2]), 20);
+          const paramM = childBlock.match(/^\s*([a-zA-Z_][a-zA-Z0-9_]*)\s+in\s+/);
+          const paramName = paramM ? paramM[1] : 'index';
+          const innerCode = paramM ? childBlock.slice(paramM[0].length) : childBlock;
+          for (let idx = start; idx < end; idx++) {
+            parseViewNodes(innerCode, customViews, { ...scope, [paramName]: idx }, navMeta, depth + 1)
+              .forEach(c => el.appendChild(c));
+          }
+        }
+      } else if (viewName === 'Text') {
+        el = document.createElement('div');
+        el.className = 'leading-snug';
+        el.textContent = evalExpr(args, scope);
+      } else if (viewName === 'Image') {
+        el = document.createElement('span');
+        el.className = 'inline-flex items-center justify-center leading-none';
+        const sm = args.match(/systemName:\s*"([^"]+)"/);
+        el.innerHTML = getSfSymbolSvg(sm ? sm[1] : 'globe');
+      } else if (viewName === 'Button') {
+        el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'inline-flex items-center justify-center font-medium cursor-pointer active:opacity-70 transition';
+        el.style.color = '#0A84FF';
+        el.textContent = evalExpr(args, scope);
+        if (childBlock !== null && !canvasSelectableMode) {
+          el.addEventListener('click', () => runSwiftActions(childBlock));
+        }
+      } else if (viewName === 'TextField' || viewName === 'SecureField') {
+        el = document.createElement('input');
+        el.type = viewName === 'SecureField' ? 'password' : 'text';
+        el.className = 'w-full text-sm px-2.5 py-1.5 rounded-lg border border-gray-400/35 bg-transparent focus:border-blue-500 outline-none';
+        const m = args.match(/^"([^"]*)"\s*,\s*text:\s*\$([a-zA-Z_][a-zA-Z0-9_]*)/);
+        if (m) {
+          el.placeholder = m[1];
+          const k = m[2];
+          el.value = runtimeState[k] ?? '';
+          el.addEventListener('input', (e) => {
+            runtimeState[k] = e.target.value;
+            renderDebugVariables();
+            const pos = e.target.selectionStart;
+            const ph = e.target.placeholder;
+            compileAndRenderCanvas(true);
+            const next = swiftuiRoot.querySelector(`input[placeholder="${ph}"]`);
+            if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+          });
+        }
+      } else if (viewName === 'Toggle') {
+        el = document.createElement('label');
+        el.className = 'w-full flex items-center justify-between cursor-pointer py-1 text-sm';
+        const m = args.match(/^"([^"]*)"\s*,\s*isOn:\s*\$([a-zA-Z_][a-zA-Z0-9_]*)/);
+        const label = m ? m[1] : 'Toggle';
+        const k = m ? m[2] : null;
+        const on = k ? Boolean(runtimeState[k]) : false;
+        el.innerHTML = `
+          <span>${escapeHtml(label)}</span>
+          <span class="w-11 h-6 rounded-full p-0.5 transition-colors flex items-center ${on ? 'bg-[#34C759]' : 'bg-gray-400/40'}">
+            <span class="w-5 h-5 rounded-full bg-white shadow transform transition-transform ${on ? 'translate-x-5' : 'translate-x-0'}"></span>
+          </span>`;
+        el.addEventListener('click', () => {
+          if (k && !canvasSelectableMode) {
+            runtimeState[k] = !runtimeState[k];
+            renderDebugVariables();
+            compileAndRenderCanvas(true);
+          }
+        });
+      } else if (viewName === 'Slider') {
+        el = document.createElement('input');
+        el.type = 'range';
+        el.className = 'w-full ios-slider';
+        const m = args.match(/value:\s*\$([a-zA-Z_][a-zA-Z0-9_]*)\s*,\s*in:\s*([0-9.]+)\.\.\.([0-9.]+)/);
+        if (m) {
+          const k = m[1];
+          el.min = m[2]; el.max = m[3]; el.step = '1';
+          el.value = runtimeState[k] ?? 50;
+          el.addEventListener('input', (e) => {
+            runtimeState[k] = Number(e.target.value);
+            renderDebugVariables();
+            compileAndRenderCanvas(true);
+          });
+        }
+      } else if (viewName === 'ProgressView') {
+        el = document.createElement('div');
+        el.className = 'w-5 h-5 border-2 border-gray-400 border-t-blue-500 rounded-full animate-spin';
+      } else if (viewName === 'Spacer') {
+        el = document.createElement('div');
+        el.className = 'flex-1';
+      } else if (viewName === 'Divider') {
+        el = document.createElement('hr');
+        el.className = 'w-full border-gray-400/30 my-1';
+      } else if (viewName === 'RoundedRectangle') {
+        el = document.createElement('div');
+        const cm = args.match(/cornerRadius:\s*(\d+)/);
+        if (cm) el.style.borderRadius = `${cm[1]}px`;
+      } else if (viewName === 'Rectangle') {
+        el = document.createElement('div');
+      } else if (viewName === 'Circle' || viewName === 'Capsule') {
+        el = document.createElement('div');
+        el.style.borderRadius = '9999px';
+      }
+
+      if (!el) return null;
+      return applyModifiers(el, mods, scope, navMeta);
+    }
+
+    function compileAndRenderCanvas(preserveState = false) {
+      const activeFile = getActiveFile();
+      const statusMsg = document.getElementById('statusMessage');
+      const errorBadge = document.getElementById('statusErrorBadge');
+      const errorCount = document.getElementById('statusErrorCount');
+      const inlineBanner = document.getElementById('inlineErrorBanner');
+      const inlineText = document.getElementById('inlineErrorText');
+      const issueContainer = document.getElementById('issueListContainer');
+      const navIssueDot = document.getElementById('navIssueDot');
+
+      // Validate all Swift files in project for real compiler diagnostics
+      const issues = [];
+      workspace.files.filter(f => f.type === 'swift').forEach(f => {
+        const openB = (f.code.match(/\{/g) || []).length;
+        const closeB = (f.code.match(/\}/g) || []).length;
+        if (openB !== closeB) {
+          issues.push({ file: f.name, msg: `Unbalanced braces: ${openB} '{' vs ${closeB} '}'` });
+        }
+        const openP = (f.code.match(/\(/g) || []).length;
+        const closeP = (f.code.match(/\)/g) || []).length;
+        if (openP !== closeP) {
+          issues.push({ file: f.name, msg: `Unbalanced parentheses: ${openP} '(' vs ${closeP} ')'` });
+        }
+      });
+
+      if (issues.length > 0) {
+        statusMsg.textContent = `MyApp: Build Failed (${issues.length} issue${issues.length > 1 ? 's' : ''})`;
+        errorBadge.classList.remove('hidden');
+        errorBadge.classList.add('flex');
+        errorCount.textContent = issues.length;
+        navIssueDot.classList.remove('hidden');
+
+        issueContainer.innerHTML = issues.map(iss => `
+          <div class="p-2 rounded bg-red-500/10 border border-red-500/30 text-red-400">
+            <div class="font-semibold">${escapeHtml(iss.file)}</div>
+            <div class="text-[11px] mt-0.5">${escapeHtml(iss.msg)}</div>
+          </div>
+        `).join('');
+
+        const currentFileIssue = issues.find(i => i.file === activeFile?.name);
+        if (currentFileIssue) {
+          inlineBanner.classList.remove('hidden');
+          inlineText.textContent = currentFileIssue.msg;
+        } else {
+          inlineBanner.classList.add('hidden');
+        }
+        return;
+      }
+
+      // Build Succeeded
+      errorBadge.classList.add('hidden');
+      errorBadge.classList.remove('flex');
+      navIssueDot.classList.add('hidden');
+      inlineBanner.classList.add('hidden');
+      issueContainer.innerHTML = `<div class="text-gray-400 text-[11px] px-1">No issues found.</div>`;
+      statusMsg.textContent = 'MyApp: Build Succeeded';
+
+      // Determine target View to preview (active SwiftUI View file, or ContentView fallback)
+      const customViews = collectProjectCustomViews();
+      let targetCode = activeFile?.type === 'swift' ? activeFile.code : '';
+      let previewName = 'ContentView';
+
+      const viewStructMatch = targetCode.match(/struct\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*:\s*View/);
+      if (viewStructMatch) {
+        previewName = viewStructMatch[1];
+      } else if (customViews['ContentView']) {
+        targetCode = customViews['ContentView'].structCode;
+        previewName = 'ContentView';
+      }
+
+      document.getElementById('canvasPreviewTitle').textContent = previewName;
+
+      if (!targetCode || !customViews[previewName]) {
+        swiftuiRoot.innerHTML = `<div class="m-auto text-center p-4 text-xs text-gray-400">No SwiftUI View struct in active file.<br>Showing root ContentView if available.</div>`;
+        return;
+      }
+
+      syncRuntimeState(customViews[previewName].structCode, preserveState);
+      const renderedNodes = parseViewNodes(customViews[previewName].bodyCode, customViews);
+      swiftuiRoot.innerHTML = '';
+      const wrapper = document.createElement('div');
+      wrapper.className = 'w-full h-full flex flex-col items-center justify-center px-4';
+      renderedNodes.forEach(n => wrapper.appendChild(n));
+      swiftuiRoot.appendChild(wrapper);
+    }
+
+    // =========================================================================
+    // 7. PROJECT TREE, TABS, ASSETS CATALOG & FILE CRUD
+    // =========================================================================
+    function getActiveFile() {
+      return workspace.files.find(f => f.id === workspace.activeFileId) || workspace.files[0];
+    }
+
+    function openFile(fileId) {
+      workspace.activeFileId = fileId;
+      if (!workspace.openTabs.includes(fileId)) {
+        workspace.openTabs.push(fileId);
+      }
+      navStackHistory = [];
+      saveWorkspace();
+      renderProjectTree();
+      renderEditorTabs();
+      loadActiveFileIntoEditor();
+      compileAndRenderCanvas(false);
+    }
+
+    function closeTab(fileId, e) {
+      if (e) e.stopPropagation();
+      workspace.openTabs = workspace.openTabs.filter(id => id !== fileId);
+      if (workspace.activeFileId === fileId) {
+        workspace.activeFileId = workspace.openTabs[workspace.openTabs.length - 1] || workspace.files[0]?.id;
+      }
+      saveWorkspace();
+      renderProjectTree();
+      renderEditorTabs();
+      loadActiveFileIntoEditor();
+      compileAndRenderCanvas(false);
+    }
+
+    function loadActiveFileIntoEditor() {
+      const file = getActiveFile();
+      if (!file) return;
+
+      document.getElementById('inspFileName').textContent = file.name;
+      document.getElementById('inspFileType').textContent = file.type === 'assets' ? 'Asset Catalog' : 'Swift Source';
+
+      const group = workspace.groups.find(g => g.id === file.groupId);
+      document.getElementById('jumpBar').innerHTML = `
+        <span class="text-blue-500 font-medium">MyApp</span>
+        <span>›</span>
+        <span>${escapeHtml(group ? group.name : 'MyApp')}</span>
+        <span>›</span>
+        <span class="text-gray-800 dark:text-gray-200 font-medium">${escapeHtml(file.name)}</span>
+      `;
+
+      if (file.type === 'assets') {
+        document.getElementById('swiftEditorPane').classList.add('hidden');
+        document.getElementById('assetsCatalogPane').classList.remove('hidden');
+        renderAssetsCatalog();
+      } else {
+        document.getElementById('assetsCatalogPane').classList.add('hidden');
+        document.getElementById('swiftEditorPane').classList.remove('hidden');
+        codeTextarea.value = file.code;
+        syncEditorDisplay();
+        updateCursorAndActiveLine();
+      }
+    }
+
+    function renderEditorTabs() {
+      const bar = document.getElementById('editorTabsBar');
+      bar.innerHTML = workspace.openTabs.map(tabId => {
+        const f = workspace.files.find(x => x.id === tabId);
+        if (!f) return '';
+        const isActive = f.id === workspace.activeFileId;
+        const iconHtml = f.type === 'assets'
+          ? `<span class="text-blue-500 font-bold text-[10px]">A</span>`
+          : `<span class="text-orange-500 font-bold text-[10px]">S</span>`;
+        return `
+          <div onclick="openFile('${f.id}')" class="group h-full px-3 border-r border-gray-300 dark:border-xc-border flex items-center gap-2 cursor-pointer shrink-0 ${isActive ? 'bg-white dark:bg-xc-editor text-gray-900 dark:text-white font-medium' : 'text-gray-500 dark:text-gray-400 hover:bg-black/5 dark:hover:bg-white/5'}">
+            ${iconHtml}
+            <span>${escapeHtml(f.name)}</span>
+            <button onclick="closeTab('${f.id}', event)" class="opacity-0 group-hover:opacity-100 hover:text-red-400 ml-1 text-xs">×</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderProjectTree() {
+      const tree = document.getElementById('projectTree');
+      const filter = document.getElementById('fileFilterInput').value.toLowerCase().trim();
+
+      tree.innerHTML = workspace.groups.map(group => {
+        const groupFiles = workspace.files.filter(f => f.groupId === group.id && (!filter || f.name.toLowerCase().includes(filter)));
+        const filesHtml = group.expanded ? groupFiles.map(f => {
+          const active = f.id === workspace.activeFileId;
+          const badge = f.type === 'assets'
+            ? `<span class="w-4 h-4 rounded bg-blue-500/20 text-blue-500 flex items-center justify-center text-[10px] font-bold shrink-0">A</span>`
+            : `<span class="w-4 h-4 rounded bg-orange-500/20 text-orange-500 flex items-center justify-center text-[10px] font-bold shrink-0">S</span>`;
+          return `
+            <div data-fileid="${f.id}" onclick="openFile('${f.id}')" oncontextmenu="openTreeContextMenu(event, 'file', '${f.id}')" class="pl-6 pr-2 py-1 rounded flex items-center gap-1.5 cursor-pointer ${active ? 'bg-xc-select text-white font-medium' : 'text-gray-700 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/5'}">
+              ${badge}
+              <span class="truncate">${escapeHtml(f.name)}</span>
+            </div>
+          `;
+        }).join('') : '';
+
+        return `
+          <div>
+            <div onclick="toggleGroup('${group.id}')" oncontextmenu="openTreeContextMenu(event, 'group', '${group.id}')" class="px-1.5 py-1 rounded flex items-center gap-1.5 cursor-pointer text-gray-800 dark:text-gray-200 hover:bg-black/5 dark:hover:bg-white/5 font-medium">
+              <svg class="w-3 h-3 text-gray-400 transition-transform ${group.expanded ? 'rotate-90' : ''}" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg class="w-3.5 h-3.5 text-sky-400 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+              <span class="truncate">${escapeHtml(group.name)}</span>
+            </div>
+            <div class="space-y-0.5 mt-0.5">${filesHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleGroup(groupId) {
+      const g = workspace.groups.find(x => x.id === groupId);
+      if (g) {
+        g.expanded = !g.expanded;
+        saveWorkspace();
+        renderProjectTree();
+      }
+    }
+
+    function renderAssetsCatalog() {
+      const colorGrid = document.getElementById('colorAssetsGrid');
+      colorGrid.innerHTML = workspace.colors.map((c, idx) => `
+        <div class="p-3 rounded-lg border border-gray-200 dark:border-xc-border bg-gray-50 dark:bg-[#25252A] flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <input type="color" value="${c.hex}" onchange="updateAssetColor(${idx}, this.value)" class="w-8 h-8 rounded cursor-pointer border-0 bg-transparent" />
+            <div>
+              <div class="font-mono text-xs font-semibold text-gray-800 dark:text-gray-100">${escapeHtml(c.name)}</div>
+              <div class="font-mono text-[10.5px] text-gray-400">${c.hex.toUpperCase()}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      const sfGrid = document.getElementById('sfSymbolsCatalogGrid');
+      sfGrid.innerHTML = Object.keys(SF_SYMBOLS).map(sym => `
+        <button onclick="copySymbolName('${sym}')" class="p-2 rounded-lg border border-gray-200 dark:border-xc-border hover:border-blue-500 flex flex-col items-center gap-1.5 text-center transition">
+          <span class="text-lg text-gray-800 dark:text-gray-200">${getSfSymbolSvg(sym)}</span>
+          <span class="font-mono text-[10px] text-gray-500 truncate w-full">${sym}</span>
+        </button>
+      `).join('');
+    }
+
+    function updateAssetColor(idx, hex) {
+      workspace.colors[idx].hex = hex;
+      saveWorkspace();
+      renderAssetsCatalog();
+      compileAndRenderCanvas(true);
+    }
+
+    function copySymbolName(sym) {
+      const temp = document.createElement('textarea');
+      temp.value = sym;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      appendConsoleLog(`Copied SF Symbol name: "${sym}"`);
+    }
+
+    // =========================================================================
+    // 8. NEW FILE TEMPLATE MODAL & CONTEXT MENU
+    // =========================================================================
+    function openNewFileModal(defaultGroupId = null) {
+      const groupSel = document.getElementById('newFileGroupSelect');
+      groupSel.innerHTML = workspace.groups.map(g => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('');
+      if (defaultGroupId) groupSel.value = defaultGroupId;
+      document.getElementById('newFileModal').classList.remove('hidden');
+      document.getElementById('newFileNameInput').focus();
+      document.getElementById('newFileNameInput').select();
+    }
+
+    document.querySelectorAll('.tpl-card').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.tpl-card').forEach(c => {
+          c.classList.remove('border-blue-500', 'bg-blue-500/10');
+          c.classList.add('border-transparent');
+        });
+        card.classList.add('border-blue-500', 'bg-blue-500/10');
+        card.classList.remove('border-transparent');
+        selectedTemplateType = card.dataset.tpl;
+
+        const defaults = {
+          swiftui: 'NewView.swift',
+          swift: 'Helper.swift',
+          viewmodel: 'AppViewModel.swift',
+          struct: 'ItemModel.swift'
+        };
+        document.getElementById('newFileNameInput').value = defaults[selectedTemplateType];
+      });
+    });
+
+    document.getElementById('btnCreateNewFile').addEventListener('click', () => {
+      let rawName = document.getElementById('newFileNameInput').value.trim();
+      if (!rawName) return;
+      if (!rawName.endsWith('.swift')) rawName += '.swift';
+      const structName = rawName.replace(/\.swift$/, '').replace(/[^a-zA-Z0-9_]/g, '') || 'CustomView';
+      const groupId = document.getElementById('newFileGroupSelect').value || workspace.groups[0].id;
+
+      let boilerplate = '';
+      if (selectedTemplateType === 'swiftui') {
+        boilerplate = `import SwiftUI\n\nstruct ${structName}: View {\n    var body: some View {\n        Text("Hello, ${structName}!")\n    }\n}\n\n#Preview {\n    ${structName}()\n}`;
+      } else if (selectedTemplateType === 'viewmodel') {
+        boilerplate = `import SwiftUI\n\n@Observable\nclass ${structName} {\n    var count: Int = 0\n}`;
+      } else if (selectedTemplateType === 'struct') {
+        boilerplate = `import Foundation\n\nstruct ${structName}: Identifiable {\n    let id = UUID()\n    var title: String\n}`;
+      } else {
+        boilerplate = `import Foundation\n\n// ${rawName}\n`;
+      }
+
+      const newFile = {
+        id: 'file_' + Date.now(),
+        groupId,
+        name: rawName,
+        type: 'swift',
+        code: boilerplate
+      };
+      workspace.files.push(newFile);
+      document.getElementById('newFileModal').classList.add('hidden');
+      openFile(newFile.id);
+    });
+
+    document.getElementById('btnCancelNewFile').addEventListener('click', () => {
+      document.getElementById('newFileModal').classList.add('hidden');
+    });
+
+    function openTreeContextMenu(e, kind, id) {
+      e.preventDefault();
+      e.stopPropagation();
+      contextTarget = { kind, id };
+      const menu = document.getElementById('treeContextMenu');
+      menu.style.left = `${e.clientX}px`;
+      menu.style.top = `${e.clientY}px`;
+      menu.classList.remove('hidden');
+    }
+
+    document.addEventListener('click', () => {
+      document.getElementById('treeContextMenu').classList.add('hidden');
+    });
+
+    document.getElementById('ctxNewFile').addEventListener('click', () => {
+      const grpId = contextTarget?.kind === 'group' ? contextTarget.id : getActiveFile()?.groupId;
+      openNewFileModal(grpId);
+    });
+
+    document.getElementById('ctxNewGroup').addEventListener('click', () => {
+      const name = `Group${workspace.groups.length + 1}`;
+      workspace.groups.push({ id: 'grp_' + Date.now(), name, expanded: true });
+      saveWorkspace();
+      renderProjectTree();
+    });
+
+    document.getElementById('ctxDelete').addEventListener('click', () => {
+      if (!contextTarget) return;
+      if (contextTarget.kind === 'file' && workspace.files.length > 1) {
+        workspace.files = workspace.files.filter(f => f.id !== contextTarget.id);
+        closeTab(contextTarget.id);
+      } else if (contextTarget.kind === 'group' && workspace.groups.length > 1) {
+        workspace.files = workspace.files.filter(f => f.groupId !== contextTarget.id);
+        workspace.groups = workspace.groups.filter(g => g.id !== contextTarget.id);
+        saveWorkspace();
+        renderProjectTree();
+        renderEditorTabs();
+        loadActiveFileIntoEditor();
+      }
+    });
+
+    document.getElementById('ctxRename').addEventListener('click', () => {
+      if (!contextTarget) return;
+      if (contextTarget.kind === 'file') {
+        const f = workspace.files.find(x => x.id === contextTarget.id);
+        if (!f) return;
+        const el = document.querySelector(`[data-fileid="${f.id}"] span`);
+        if (!el) return;
+        el.contentEditable = 'true';
+        el.focus();
+        el.onblur = () => {
+          el.contentEditable = 'false';
+          const next = el.textContent.trim();
+          if (next) f.name = next;
+          saveWorkspace();
+          renderProjectTree();
+          renderEditorTabs();
+          loadActiveFileIntoEditor();
+        };
+      }
+    });
+
+    // =========================================================================
+    // 9. CONSOLE, SIMULATOR CONTROLS, LIBRARY POPOVER & SHORTCUTS
+    // =========================================================================
+    function appendConsoleLog(text) {
+      const box = document.getElementById('debugConsoleLogs');
+      const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+      const row = document.createElement('div');
+      row.className = 'text-gray-800 dark:text-gray-200';
+      row.innerHTML = `<span class="text-gray-400 mr-2">${time}</span>${escapeHtml(String(text))}`;
+      box.appendChild(row);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function updateSimulatorFrame() {
+      const bezel = document.getElementById('simBezel');
+      const display = document.getElementById('simDisplay');
+      const hw = document.getElementById('hwButtons');
+      const island = document.getElementById('simDynamicIsland');
+
+      let w = 300, h = 575;
+      if (currentDestination === 'iphone16') { w = 290; h = 560; }
+      else if (currentDestination === 'iphonese') { w = 275; h = 485; }
+      else if (currentDestination === 'ipadpro') { w = 355; h = 500; }
+
+      if (simLandscape) {
+        bezel.style.width = `${Math.min(410, h * 0.72)}px`;
+        bezel.style.height = `${w}px`;
+      } else {
+        bezel.style.width = `${w}px`;
+        bezel.style.height = `${h}px`;
+      }
+
+      if (simShowBezel) {
+        bezel.style.padding = '10px';
+        bezel.style.borderRadius = '44px';
+        display.style.borderRadius = '35px';
+        hw.classList.remove('hidden');
+        island.classList.remove('hidden');
+      } else {
+        bezel.style.padding = '0px';
+        bezel.style.borderRadius = '16px';
+        display.style.borderRadius = '16px';
+        hw.classList.add('hidden');
+        island.classList.add('hidden');
+      }
+
+      if (simDarkMode) {
+        display.style.backgroundColor = '#000000';
+        display.style.color = '#FFFFFF';
+        display.style.setProperty('--ios-primary', '#FFFFFF');
+        display.style.setProperty('--ios-secondary', '#98989D');
+      } else {
+        display.style.backgroundColor = '#FFFFFF';
+        display.style.color = '#000000';
+        display.style.setProperty('--ios-primary', '#000000');
+        display.style.setProperty('--ios-secondary', '#6E6E73');
+      }
+    }
+
+    // Library Popover Rendering
+    function renderLibraryPopover() {
+      const q = document.getElementById('librarySearch').value.toLowerCase().trim();
+      const container = document.getElementById('libraryItemsList');
+
+      if (activeLibTab === 'symbols') {
+        const syms = Object.keys(SF_SYMBOLS).filter(s => s.includes(q));
+        container.innerHTML = `<div class="grid grid-cols-4 gap-1.5">` + syms.map(s => `
+          <button onclick="insertAtCursor('Image(systemName: \\"${s}\\")')" class="p-2 rounded hover:bg-blue-600 hover:text-white flex flex-col items-center gap-1 text-center transition">
+            <span class="text-base">${getSfSymbolSvg(s)}</span>
+            <span class="text-[9.5px] font-mono truncate w-full">${s}</span>
+          </button>
+        `).join('') + `</div>`;
+        return;
+      }
+
+      const items = XCODE_LIBRARY[activeLibTab].filter(x => x.name.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q));
+      container.innerHTML = items.map((item, idx) => `
+        <button data-libidx="${idx}" class="lib-insert-row w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-blue-600 hover:text-white group transition">
+          <div class="font-semibold text-xs">${escapeHtml(item.name)}</div>
+          <div class="text-[10.5px] text-gray-400 group-hover:text-blue-100 font-mono truncate">${escapeHtml(item.desc)}</div>
+        </button>
+      `).join('');
+
+      document.querySelectorAll('.lib-insert-row').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = items[Number(btn.dataset.libidx)];
+          insertAtCursor(item.code);
+          document.getElementById('libraryPopover').classList.add('hidden');
+        });
+      });
+    }
+
+    function insertAtCursor(snippet) {
+      const file = getActiveFile();
+      if (!file || file.type !== 'swift') return;
+      const start = codeTextarea.selectionStart;
+      const end = codeTextarea.selectionEnd;
+      const val = codeTextarea.value;
+      codeTextarea.value = val.substring(0, start) + snippet + val.substring(end);
+      file.code = codeTextarea.value;
+      saveWorkspace();
+      syncEditorDisplay();
+      compileAndRenderCanvas(true);
+      codeTextarea.focus();
+    }
+
+    // Event Bindings
+    codeTextarea.addEventListener('input', () => {
+      const f = getActiveFile();
+      if (f && f.type === 'swift') {
+        f.code = codeTextarea.value;
+        saveWorkspace();
+      }
+      syncEditorDisplay();
+      updateCursorAndActiveLine();
+      compileAndRenderCanvas(true);
+    });
+
+    codeTextarea.addEventListener('scroll', () => {
+      codeBackdrop.scrollTop = codeTextarea.scrollTop;
+      codeBackdrop.scrollLeft = codeTextarea.scrollLeft;
+      gutterLines.scrollTop = codeTextarea.scrollTop;
+      updateCursorAndActiveLine();
+    });
+
+    codeTextarea.addEventListener('click', updateCursorAndActiveLine);
+    codeTextarea.addEventListener('keyup', updateCursorAndActiveLine);
+
+    codeTextarea.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        insertAtCursor('    ');
+      }
+    });
+
+    // Global Keyboard Shortcuts (Cmd+R, Cmd+N)
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        triggerBuildAndRun();
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        openNewFileModal();
+      }
+    });
+
+    function triggerBuildAndRun() {
+      const statusMsg = document.getElementById('statusMessage');
+      statusMsg.textContent = 'Compiling Swift source files...';
+      setTimeout(() => {
+        navStackHistory = [];
+        compileAndRenderCanvas(false);
+        appendConsoleLog(`Build & Run succeeded on ${currentDestination}`);
+      }, 180);
+    }
+
+    document.getElementById('btnRun').addEventListener('click', triggerBuildAndRun);
+    document.getElementById('btnStop').addEventListener('click', () => {
+      runtimeState = {};
+      navStackHistory = [];
+      compileAndRenderCanvas(false);
+      document.getElementById('statusMessage').textContent = 'MyApp: Stopped';
+    });
+
+    document.getElementById('btnNewFileTop').addEventListener('click', () => openNewFileModal());
+    document.getElementById('btnAddFile').addEventListener('click', () => openNewFileModal());
+    document.getElementById('btnAddFolder').addEventListener('click', () => {
+      const name = `Group${workspace.groups.length + 1}`;
+      workspace.groups.push({ id: 'grp_' + Date.now(), name, expanded: true });
+      saveWorkspace();
+      renderProjectTree();
+    });
+
+    document.getElementById('btnAddColorSet').addEventListener('click', () => {
+      workspace.colors.push({ name: `BrandColor${workspace.colors.length + 1}`, hex: '#FF9500' });
+      saveWorkspace();
+      renderAssetsCatalog();
+    });
+
+    document.getElementById('destinationSelect').addEventListener('change', (e) => {
+      currentDestination = e.target.value;
+      updateSimulatorFrame();
+    });
+
+    document.getElementById('btnCanvasColorScheme').addEventListener('click', () => {
+      simDarkMode = !simDarkMode;
+      updateSimulatorFrame();
+    });
+
+    document.getElementById('btnCanvasOrientation').addEventListener('click', () => {
+      simLandscape = !simLandscape;
+      updateSimulatorFrame();
+    });
+
+    document.getElementById('btnCanvasBezel').addEventListener('click', () => {
+      simShowBezel = !simShowBezel;
+      updateSimulatorFrame();
+    });
+
+    document.getElementById('btnModeLive').addEventListener('click', () => {
+      canvasSelectableMode = false;
+      document.getElementById('btnModeLive').className = 'px-2 py-0.5 rounded bg-blue-600 text-white text-[11px] font-medium flex items-center gap-1';
+      document.getElementById('btnModeSelect').className = 'px-2 py-0.5 rounded text-gray-600 dark:text-gray-300 text-[11px] font-medium flex items-center gap-1';
+      compileAndRenderCanvas(true);
+    });
+
+    document.getElementById('btnModeSelect').addEventListener('click', () => {
+      canvasSelectableMode = true;
+      document.getElementById('btnModeSelect').className = 'px-2 py-0.5 rounded bg-blue-600 text-white text-[11px] font-medium flex items-center gap-1';
+      document.getElementById('btnModeLive').className = 'px-2 py-0.5 rounded text-gray-600 dark:text-gray-300 text-[11px] font-medium flex items-center gap-1';
+      compileAndRenderCanvas(true);
+    });
+
+    document.getElementById('btnRefreshCanvas').addEventListener('click', () => compileAndRenderCanvas(true));
+
+    // Toggle Panels
+    document.getElementById('btnToggleNav').addEventListener('click', () => document.getElementById('leftNavigator').classList.toggle('hidden'));
+    document.getElementById('btnToggleCanvas').addEventListener('click', () => document.getElementById('canvasPane').classList.toggle('hidden'));
+    document.getElementById('btnToggleInspector').addEventListener('click', () => document.getElementById('rightInspector').classList.toggle('hidden'));
+    document.getElementById('btnToggleDebug').addEventListener('click', () => document.getElementById('bottomDebugArea').classList.toggle('hidden'));
+    document.getElementById('btnIdeTheme').addEventListener('click', () => document.documentElement.classList.toggle('dark'));
+
+    // Library Popover Controls
+    document.getElementById('btnLibrary').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const pop = document.getElementById('libraryPopover');
+      pop.classList.toggle('hidden');
+      if (!pop.classList.contains('hidden')) {
+        renderLibraryPopover();
+        document.getElementById('librarySearch').focus();
+      }
+    });
+    document.getElementById('libraryPopover').addEventListener('click', e => e.stopPropagation());
+    document.addEventListener('click', () => document.getElementById('libraryPopover').classList.add('hidden'));
+    document.getElementById('librarySearch').addEventListener('input', renderLibraryPopover);
+
+    document.querySelectorAll('.lib-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.lib-tab').forEach(t => {
+          t.classList.remove('border-blue-500', 'text-blue-500');
+          t.classList.add('border-transparent', 'text-gray-500');
+        });
+        tab.classList.add('border-blue-500', 'text-blue-500');
+        tab.classList.remove('border-transparent', 'text-gray-500');
+        activeLibTab = tab.dataset.libtab;
+        renderLibraryPopover();
+      });
+    });
+
+    // Inspector Tabs & Quick Modifiers
+    document.getElementById('inspTabFile').addEventListener('click', () => {
+      document.getElementById('inspFileContent').classList.remove('hidden');
+      document.getElementById('inspAttrContent').classList.add('hidden');
+      document.getElementById('inspTabFile').classList.add('text-blue-500');
+      document.getElementById('inspTabAttr').classList.remove('text-blue-500');
+    });
+
+    document.getElementById('inspTabAttr').addEventListener('click', () => {
+      document.getElementById('inspAttrContent').classList.remove('hidden');
+      document.getElementById('inspFileContent').classList.add('hidden');
+      document.getElementById('inspTabAttr').classList.add('text-blue-500');
+      document.getElementById('inspTabFile').classList.remove('text-blue-500');
+    });
+
+    document.getElementById('attrFontSelect').addEventListener('change', (e) => {
+      if (e.target.value) {
+        insertAtCursor('\n            ' + e.target.value);
+        e.target.value = '';
+      }
+    });
+
+    document.querySelectorAll('.attr-mod-btn').forEach(btn => {
+      btn.addEventListener('click', () => insertAtCursor('\n            ' + btn.dataset.mod));
+    });
+
+    // Navigator Mode Switcher
+    document.querySelectorAll('.nav-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-mode-btn').forEach(b => b.classList.remove('text-blue-500'));
+        btn.classList.add('text-blue-500');
+        const mode = btn.dataset.navtab;
+        document.getElementById('navPanelProject').classList.toggle('hidden', mode !== 'project');
+        document.getElementById('navPanelSearch').classList.toggle('hidden', mode !== 'search');
+        document.getElementById('navPanelIssues').classList.toggle('hidden', mode !== 'issues');
+      });
+    });
+
+    document.getElementById('fileFilterInput').addEventListener('input', renderProjectTree);
+
+    document.getElementById('projectSearchInput').addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      const box = document.getElementById('projectSearchResults');
+      if (!q) {
+        box.innerHTML = `<div class="text-gray-400 text-[11px] px-1">Type to search across all Swift files.</div>`;
+        return;
+      }
+      const hits = [];
+      workspace.files.filter(f => f.type === 'swift').forEach(f => {
+        f.code.split('\n').forEach((line, idx) => {
+          if (line.toLowerCase().includes(q)) {
+            hits.push({ fileId: f.id, fileName: f.name, lineNum: idx + 1, text: line.trim() });
+          }
+        });
+      });
+      box.innerHTML = hits.length
+        ? hits.map(h => `
+            <div onclick="openFile('${h.fileId}')" class="p-1.5 rounded hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer">
+              <div class="font-semibold text-blue-500">${escapeHtml(h.fileName)}:${h.lineNum}</div>
+              <div class="font-mono text-[11px] truncate text-gray-600 dark:text-gray-300">${escapeHtml(h.text)}</div>
+            </div>
+          `).join('')
+        : `<div class="text-gray-400 text-[11px] px-1">No matches found.</div>`;
+    });
+
+    document.getElementById('btnClearConsole').addEventListener('click', () => {
+      document.getElementById('debugConsoleLogs').innerHTML = '';
+    });
+
+    document.getElementById('btnExportProject').addEventListener('click', () => {
+      const bundle = workspace.files
+        .filter(f => f.type === 'swift')
+        .map(f => `// MARK: - ${f.name}\n${f.code}`)
+        .join('\n\n');
+      const blob = new Blob([bundle], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'MyApp_SwiftUI_Export.swift';
+      a.click();
+    });
+
+    document.getElementById('btnResetWorkspace').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      workspace = JSON.parse(JSON.stringify(DEFAULT_WORKSPACE));
+      runtimeState = {};
+      navStackHistory = [];
+      saveWorkspace();
+      renderProjectTree();
+      renderEditorTabs();
+      loadActiveFileIntoEditor();
+      compileAndRenderCanvas(false);
+    });
+
+    // Boot Xcode Workspace
+    window.addEventListener('DOMContentLoaded', () => {
+      updateSimulatorFrame();
+      renderProjectTree();
+      renderEditorTabs();
+      loadActiveFileIntoEditor();
+      compileAndRenderCanvas(false);
+    });
+  </script>
+</body>
+</html>
