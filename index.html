@@ -429,7 +429,8 @@
             <div class="editor-wrap flex-1 h-full overflow-hidden">
               <div id="activeLineHighlight" class="active-line-bar" style="top: 12px;"></div>
               <pre id="codeBackdrop" class="editor-layer" aria-hidden="true"></pre>
-              <textarea id="codeTextarea" class="editor-textarea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+              <textarea id="codeTextarea" class="editor-textarea" aria-label="Swift source code" aria-autocomplete="list" aria-controls="codeCompletions" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+              <div id="codeCompletions" role="listbox" aria-label="SwiftUI suggestions" hidden class="absolute z-10 w-[200px] max-w-full overflow-y-auto rounded-md border border-gray-300 bg-white p-1 text-gray-900 shadow-lg dark:border-xc-border dark:bg-[#2A2A30] dark:text-white"></div>
             </div>
           </div>
 
@@ -905,6 +906,17 @@ struct ContentView: View {
       ]
     };
 
+    const swiftCompletions = {
+      identifiers: ['import', 'SwiftUI', 'struct', 'var', 'let', 'some', 'View', 'body',
+        'Color', 'Circle', 'Rectangle', 'RoundedRectangle', 'Capsule', 'List', 'ForEach',
+        'NavigationLink', 'SecureField', 'Stepper', 'Picker', 'ProgressView',
+        ...XCODE_LIBRARY.views.map(({ code }) => code.match(/^\w+/)[0])],
+      modifiers: [...XCODE_LIBRARY.modifiers.map(({ code }) => code.match(/^\.\w+/)[0]),
+        '.resizable()', '.scaledToFit()', '.aspectRatio', '.foregroundColor', '.fill',
+        '.imageScale', '.opacity', '.scaleEffect', '.rotationEffect', '.navigationTitle', '.tint'],
+      symbols: Object.keys(SF_SYMBOLS)
+    };
+
     // =========================================================================
     // 4. UI STATE & DOM REFERENCES
     // =========================================================================
@@ -922,6 +934,9 @@ struct ContentView: View {
     const editorPositions = new WeakMap();
 
     const codeTextarea = document.getElementById('codeTextarea');
+    const codeCompletions = document.getElementById('codeCompletions');
+    let activeCompletion = 0;
+    let completionRange;
     const codeBackdrop = document.getElementById('codeBackdrop');
     const gutterLines = document.getElementById('gutterLines');
     const swiftuiRoot = document.getElementById('swiftuiRoot');
@@ -980,6 +995,7 @@ struct ContentView: View {
       codeBackdrop.scrollLeft = codeTextarea.scrollLeft;
       gutterLines.scrollTop = codeTextarea.scrollTop;
       updateCursorAndActiveLine();
+      if (!codeCompletions.hidden) positionCodeCompletions();
     }
 
     // =========================================================================
@@ -1730,6 +1746,7 @@ struct ContentView: View {
     }
 
     function loadActiveFileIntoEditor() {
+      closeCodeCompletions();
       const file = getActiveFile();
       if (!file) return;
 
@@ -2108,11 +2125,109 @@ struct ContentView: View {
       }
       codeTextarea.scrollTop = scrollTop;
       codeTextarea.scrollLeft = scrollLeft;
+      closeCodeCompletions();
       syncEditorScroll();
     }
 
+    function closeCodeCompletions() {
+      codeCompletions.hidden = true;
+      codeTextarea.removeAttribute('aria-activedescendant');
+    }
+
+    function positionCodeCompletions() {
+      const before = codeTextarea.value.slice(0, codeTextarea.selectionStart);
+      const lines = before.split('\n');
+      const line = lines[lines.length - 1];
+      const top = 12 + (lines.length - 1) * 21 - codeTextarea.scrollTop;
+      const height = codeTextarea.clientHeight;
+      if (top < 0 || top + 21 > height) {
+        closeCodeCompletions();
+        return;
+      }
+
+      let column = 0;
+      for (const char of line) column += char === '\t' ? 4 - column % 4 : 1;
+      const below = height - top - 21;
+      const placeAbove = below < codeCompletions.scrollHeight && top > below;
+      codeCompletions.style.maxHeight = `${Math.min(150, placeAbove ? top : below)}px`;
+      codeCompletions.style.top = `${placeAbove ? top - codeCompletions.offsetHeight : top + 21}px`;
+      codeCompletions.style.left = `clamp(0px, calc(${16 - codeTextarea.scrollLeft}px + ${column}ch), max(0px, calc(100% - 200px)))`;
+    }
+
+    function selectCodeCompletion(index) {
+      activeCompletion = index;
+      const option = codeCompletions.children[index];
+      for (const row of codeCompletions.children) {
+        row.setAttribute('aria-selected', row === option);
+        row.classList.toggle('bg-blue-600', row === option);
+        row.classList.toggle('text-white', row === option);
+      }
+      codeTextarea.setAttribute('aria-activedescendant', option.id);
+      const top = option.offsetTop;
+      const bottom = top + option.offsetHeight;
+      if (top < codeCompletions.scrollTop) codeCompletions.scrollTop = top;
+      else if (bottom > codeCompletions.scrollTop + codeCompletions.clientHeight) {
+        codeCompletions.scrollTop = bottom - codeCompletions.clientHeight;
+      }
+    }
+
+    function suggestCodeCompletions(event) {
+      closeCodeCompletions();
+      if (event.isComposing || !/^(insertText|deleteContentBackward|deleteContentForward)$/.test(event.inputType) ||
+          document.activeElement !== codeTextarea || codeTextarea.selectionStart !== codeTextarea.selectionEnd) return;
+
+      const end = codeTextarea.selectionStart;
+      const before = codeTextarea.value.slice(0, end);
+      const after = codeTextarea.value.slice(end);
+      let last;
+      for (const match of before.matchAll(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"""[\s\S]*?(?:"""|$)|"(?:\\[^\n]|[^"\\\n])*(")?/g)) last = match;
+
+      let prefix = before.match(/(?:(?<!\.)\.(?:[a-zA-Z_]\w*)?|(?<![\w.])[a-zA-Z_]\w*)$/)?.[0];
+      let options = prefix?.startsWith('.') ? swiftCompletions.modifiers : swiftCompletions.identifiers;
+      let suffix = after.match(/^\w*/)[0];
+      if (last && last.index + last[0].length === end) {
+        const segment = last[0];
+        if (segment.startsWith('//') || (segment.startsWith('/*') && !segment.endsWith('*/')) ||
+            (segment.startsWith('"""') && (segment.length === 3 || !segment.endsWith('"""')))) return;
+        if (segment.startsWith('"') && !segment.startsWith('"""') && !last[1]) {
+          if (!/\bsystemName\s*:\s*$/.test(before.slice(0, last.index))) return;
+          options = swiftCompletions.symbols;
+          prefix = segment.slice(1);
+          suffix = after.match(/^[\w.-]*/)[0];
+        }
+      }
+      if (prefix === undefined) return;
+
+      const suggestions = options
+        .filter(option => option.toLowerCase().startsWith(prefix.toLowerCase()))
+        .map(option => /^\w*\s*\(/.test(after) ? option.replace(/\(\)$/, '') : option)
+        .filter(option => option !== prefix + suffix)
+        .slice(0, 8);
+      if (!suggestions.length) return;
+
+      completionRange = [end - prefix.length, end + suffix.length];
+      codeCompletions.replaceChildren(...suggestions.map((text, index) => {
+        const option = document.createElement('div');
+        option.id = `codeCompletion${index}`;
+        option.setAttribute('role', 'option');
+        option.className = 'cursor-pointer truncate rounded px-2 py-1';
+        option.textContent = text;
+        option.addEventListener('click', () => acceptCodeCompletion(option));
+        return option;
+      }));
+      codeCompletions.hidden = false;
+      codeCompletions.scrollTop = 0;
+      positionCodeCompletions();
+      if (!codeCompletions.hidden) selectCodeCompletion(0);
+    }
+
+    function acceptCodeCompletion(option) {
+      codeTextarea.setSelectionRange(...completionRange);
+      insertAtCursor(option.textContent);
+    }
+
     // Event Bindings
-    codeTextarea.addEventListener('input', () => {
+    codeTextarea.addEventListener('input', (event) => {
       const f = getActiveFile();
       if (f && f.type === 'swift') {
         f.code = codeTextarea.value;
@@ -2121,14 +2236,42 @@ struct ContentView: View {
       syncEditorDisplay();
       updateCursorAndActiveLine();
       compileAndRenderCanvas(true);
+      suggestCodeCompletions(event);
     });
 
+    codeCompletions.addEventListener('mousedown', (event) => event.preventDefault());
+    codeTextarea.addEventListener('blur', closeCodeCompletions);
     codeTextarea.addEventListener('scroll', syncEditorScroll);
 
-    codeTextarea.addEventListener('click', updateCursorAndActiveLine);
+    codeTextarea.addEventListener('click', () => {
+      closeCodeCompletions();
+      updateCursorAndActiveLine();
+    });
     codeTextarea.addEventListener('keyup', updateCursorAndActiveLine);
 
     codeTextarea.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.shiftKey && e.key.startsWith('Arrow'))) {
+        closeCodeCompletions();
+        return;
+      }
+      if (!codeCompletions.hidden) {
+        const count = codeCompletions.childElementCount;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          selectCodeCompletion((activeCompletion + (e.key === 'ArrowDown' ? 1 : -1) + count) % count);
+          return;
+        }
+        if (e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) {
+          e.preventDefault();
+          acceptCodeCompletion(codeCompletions.children[activeCompletion]);
+          return;
+        }
+        if (['Escape', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) {
+          if (e.key === 'Escape') e.preventDefault();
+          closeCodeCompletions();
+        }
+      }
       if (e.key === 'Tab') {
         e.preventDefault();
         insertAtCursor('    ');
